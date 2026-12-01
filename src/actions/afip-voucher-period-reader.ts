@@ -34,7 +34,7 @@ function roundCurrency(value: number) {
 function createSummary(entity: InvoiceFiscalEntity): InvoiceEntitySummary {
     return {
         entity,
-        label: entity === "8BIT" ? "8 Bit Accesorios" : "MACCELL - 3 locales",
+        label: entity === "8BIT" ? "Grupo CADA SRL" : "MACCELL (histórico)",
         count: 0,
         totalAmount: 0,
         totalNet: 0,

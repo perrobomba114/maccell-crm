@@ -71,8 +71,8 @@ export function normalizeBillingEntity(invoice: { billingEntity: string | null; 
 
 function createEmptyEntitySummaries() {
     return new Map<InvoiceFiscalEntity, InvoiceEntitySummary>([
-        ["MACCELL", { entity: "MACCELL", label: "MACCELL - 3 locales", count: 0, totalAmount: 0, totalNet: 0, totalVat: 0, branches: [] }],
-        ["8BIT", { entity: "8BIT", label: "8 Bit Accesorios", count: 0, totalAmount: 0, totalNet: 0, totalVat: 0, branches: [] }],
+        ["MACCELL", { entity: "MACCELL", label: "MACCELL (histórico)", count: 0, totalAmount: 0, totalNet: 0, totalVat: 0, branches: [] }],
+        ["8BIT", { entity: "8BIT", label: "Grupo CADA SRL", count: 0, totalAmount: 0, totalNet: 0, totalVat: 0, branches: [] }],
     ]);
 }
 
@@ -127,7 +127,7 @@ export function buildEntitySummaries(invoices: InvoiceSummarySource[]) {
 export function buildDebitVatSummary(entitySummaries: InvoiceEntitySummary[]) {
     return entitySummaries.map((summary): InvoiceDebitVatSummary => ({
         entity: summary.entity,
-        label: summary.entity === "8BIT" ? "8 Bit Accesorios" : "MACCELL",
+        label: summary.entity === "8BIT" ? "Grupo CADA SRL" : "MACCELL",
         debitVat: summary.totalVat,
     }));
 }
@@ -139,7 +139,7 @@ export function buildSystemAfipDiffSummary(systemSummaries: InvoiceEntitySummary
 
         return {
             entity: systemSummary.entity,
-            label: systemSummary.entity === "8BIT" ? "8 Bit Accesorios" : "MACCELL",
+            label: systemSummary.entity === "8BIT" ? "Grupo CADA SRL" : "MACCELL",
             systemAmount: systemSummary.totalAmount,
             afipAmount,
             differenceAmount: roundCurrency(systemSummary.totalAmount - afipAmount),

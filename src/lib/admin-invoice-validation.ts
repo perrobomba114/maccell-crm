@@ -43,12 +43,6 @@ function roundCurrency(value: number) {
     return Math.round(value * 100) / 100;
 }
 
-export function resolveAdminFiscalContext(branch: { name: string | null; code: string | null }) {
-    const is8Bit = branch.code === "8BIT" || branch.name?.toUpperCase().includes("8 BIT");
-    return is8Bit
-        ? { billingEntity: "8BIT" as const, salesPoint: 3 }
-        : { billingEntity: "MACCELL" as const, salesPoint: 10 };
-}
 
 export function validateAndCalculateAdminInvoice(input: AdminInvoiceInput): AdminInvoiceValidationResult {
     const parsed = adminInvoiceInputSchema.safeParse(input);

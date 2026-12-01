@@ -11,7 +11,7 @@ const bundle = build({
         const stubs: Record<string, string> = {
             "@/actions/auth-actions": 'export async function getCurrentUser(){return {id:"vendor",role:"VENDOR",branch:{id:"branch"}}}',
             "./checkout-db": 'export async function saveSaleTransaction(data){__amountDeps.saved.push(data);return {transactionResult:{saleId:"test",saleNumber:"test"},negativeStockItems:[]}}',
-            "./checkout-afip": 'export async function generateAfipInvoiceForSale(){__amountDeps.providers.push("AFIP");return {totalNet:0,totalVat:0}}',
+            "./checkout-afip": 'export async function generateAfipInvoiceForSale(data,branch,entity){__amountDeps.providers.push([branch,entity,data.invoiceData.salesPoint].join("/"));return {totalNet:0,totalVat:0}}',
             "./checkout-notifications": 'export async function sendPostSaleNotifications(){}',
             "../invoice-summary-helpers": 'export function normalizeFiscalEntityFromBranch(){return "MACCELL"}',
             "@/lib/db": 'export const db={repair:{findMany:async()=>[]}}',
@@ -49,4 +49,11 @@ test("exact payments and repairs delivered without payment still reach persisten
     assert.equal((await h.submit(input)).success, true);
     assert.equal((await h.submit({ ...input, total: 0, paymentMethod: "SPLIT", payments: [], items: [{ type: "REPAIR", id: "repair", name: "Test", quantity: 1, price: 0 }] })).success, true);
     assert.equal(h.saved.length, 2);
+});
+
+test("a MACCELL register with a stale sales point issues through Grupo CADA at 00003", async () => {
+    const h = await harness();
+    const result = await h.submit({ ...input, invoiceData: { generate: true, salesPoint: 10, invoiceType: "B", docType: "FINAL", docNumber: "0", customerName: "Test" } });
+    assert.equal(result.success, true);
+    assert.deepEqual(h.providers, ["branch/8BIT/3"]);
 });

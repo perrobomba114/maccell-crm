@@ -1,5 +1,6 @@
 "use client";
 
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import React, { useState, useEffect, useRef } from "react";
 import { getCartAvailability } from "@/actions/pos/search";
 import { useRouter } from "next/navigation";
@@ -293,8 +294,8 @@ export function usePos(vendorId: string, branchId: string, branchData: PosBranch
         if (result.invoice) {
             printInvoiceTicket({
                 branch: branchData, items: soldItems, total: totalToPay, paymentMethod: partialPayments.length === 1 ? partialPayments[0].method : "SPLIT",
-                invoice: { type: invoiceData?.invoiceType || "B", number: result.invoice.number, cae: result.invoice.cae, caeExpiresAt: result.invoice.caeExpiresAt ? new Date(result.invoice.caeExpiresAt) : new Date(), customerName: invoiceData?.customerName || "Consumidor Final", customerDocType: invoiceData?.docType || "FINAL", customerDoc: invoiceData?.docNumber || "0", customerAddress: invoiceData?.customerAddress || "", salesPoint: invoiceData?.salesPoint || 1 },
-                vendorName, date: soldAt, billingEntity: branchData.name.toUpperCase().includes("8 BIT") ? "8BIT" : "MACCELL", customerIvaCondition: invoiceData?.ivaCondition
+                invoice: { type: invoiceData?.invoiceType || "B", number: result.invoice.number, cae: result.invoice.cae, caeExpiresAt: result.invoice.caeExpiresAt ? new Date(result.invoice.caeExpiresAt) : new Date(), customerName: invoiceData?.customerName || "Consumidor Final", customerDocType: invoiceData?.docType || "FINAL", customerDoc: invoiceData?.docNumber || "0", customerAddress: invoiceData?.customerAddress || "", salesPoint: ACTIVE_ISSUER.salesPoint },
+                vendorName, date: soldAt, billingEntity: ACTIVE_ISSUER.billingEntity, customerIvaCondition: invoiceData?.ivaCondition
             });
         } else {
             printSaleTicket({ branch: branchData, items: soldItems, total: totalToPay, method: partialPayments.length === 1 ? partialPayments[0].method : "SPLIT", date: soldAt, saleId: result.saleNumber ?? result.saleId, vendorName });

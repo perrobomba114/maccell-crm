@@ -1,3 +1,10 @@
+export const ACTIVE_ISSUER = {
+    billingEntity: "8BIT",
+    salesPoint: 3,
+    cuit: 30719022274,
+    name: "Grupo CADA SRL",
+} as const;
+
 
 /**
  * Map readable IVA Condition to AFIP ID

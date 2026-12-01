@@ -1,3 +1,4 @@
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { printHtml, SHARED_CSS, wrapHtml } from "./core";
@@ -127,10 +128,10 @@ export const printInvoiceTicket = (data: {
     // Determine Issuer Details
     const is8Bit = billingEntity === '8BIT';
     // Macell: 30717390314, 8Bit: 30719022274 (from env)
-    const issuerCuit = is8Bit ? 30719022274 : 30717390314;
-    const issuerName = is8Bit ? "8 BIT ACCESORIOS" : "MACCELL";
+    const issuerCuit = is8Bit ? ACTIVE_ISSUER.cuit : 30717390314;
+    const issuerName = is8Bit ? ACTIVE_ISSUER.name : "MACCELL";
     const issuerAddress = is8Bit ? "Av. 14 4568, Berazategui" : (branch?.address || "Av. 14 4780, Berazategui");
-    const issuerIibb = is8Bit ? 30719022274 : 30717390314;
+    const issuerIibb = is8Bit ? ACTIVE_ISSUER.cuit : 30717390314;
     const issuerStartDate = is8Bit ? "01/05/2024" : "01/01/2024";
     const issuerCondition = "IVA RESP. INSCRIPTO"; // Both are RI
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import { getCurrentUser } from "@/actions/auth-actions";
 import { db } from "@/lib/db";
 import type { AfipReconciliation, AfipReconciliationStatus, Prisma } from "@prisma/client";
@@ -8,7 +9,6 @@ import {
     buildEntitySummaries,
     buildSystemAfipDiffSummary,
     roundCurrency,
-    type InvoiceFiscalEntity,
     type InvoiceSystemAfipDiffSummary,
 } from "./invoice-summary-helpers";
 import {
@@ -18,7 +18,6 @@ import {
     resolveInvoiceDateRange,
     type AfipVoucherLookup,
     type InvoiceForAfipSeed,
-    type VoucherType,
 } from "./invoice-afip-control-helpers";
 import { readAfipVoucherPeriod, type AfipVoucherPeriodResult } from "./afip-voucher-period-reader";
 
@@ -46,10 +45,7 @@ const invoiceAfipSelect = {
     },
 } satisfies Prisma.SaleInvoiceSelect;
 
-const FISCAL_CONFIG: Record<InvoiceFiscalEntity, { salesPoint: number; voucherTypes: VoucherType[] }> = {
-    MACCELL: { salesPoint: 10, voucherTypes: [1, 6, 11] },
-    "8BIT": { salesPoint: 3, voucherTypes: [1, 6, 11] },
-};
+const VOUCHER_TYPES = [1, 6, 11] as const;
 
 function emptyControlResult(error: string): InvoiceAfipControlResult {
     return {
@@ -112,7 +108,7 @@ export async function getStoredInvoiceAfipControl(date?: string): Promise<Invoic
         const discrepancies = row.discrepancies as { onlyLocalCount?: number; onlyAfipCount?: number } | null;
         return {
             entity: row.entity === "8BIT" ? "8BIT" : "MACCELL",
-            label: row.entity === "8BIT" ? "8 Bit Accesorios" : "MACCELL",
+            label: row.entity === "8BIT" ? "Grupo CADA SRL" : "MACCELL",
             systemAmount: row.localTotal,
             afipAmount: row.afipTotal,
             differenceAmount: row.differenceAmount,
@@ -133,20 +129,18 @@ export async function getStoredInvoiceAfipControl(date?: string): Promise<Invoic
 }
 
 async function readEntityPeriod(
-    entity: InvoiceFiscalEntity,
     startDate: Date,
     endDate: Date
 ): Promise<AfipVoucherPeriodResult[]> {
-    const client = await getAfipClient(undefined, entity);
+    const client = await getAfipClient();
     const service = client.electronicBillingService;
-    const config = FISCAL_CONFIG[entity];
 
     const results: AfipVoucherPeriodResult[] = [];
-    for (const voucherType of config.voucherTypes) {
+    for (const voucherType of VOUCHER_TYPES) {
         results.push(await readAfipVoucherPeriod({
             service,
-            entity,
-            salesPoint: config.salesPoint,
+            entity: ACTIVE_ISSUER.billingEntity,
+            salesPoint: ACTIVE_ISSUER.salesPoint,
             voucherType,
             startDate,
             endDate,
@@ -167,73 +161,68 @@ export async function getInvoiceAfipControl(date?: string): Promise<InvoiceAfipC
         .map((invoice) => parseInvoiceVoucherIdentity(invoice as InvoiceForAfipSeed))
         .filter((lookup): lookup is AfipVoucherLookup => lookup !== null);
 
-    await Promise.all((["MACCELL", "8BIT"] as const).map((entity) => db.afipReconciliation.upsert({
+    const entity = ACTIVE_ISSUER.billingEntity;
+    await db.afipReconciliation.upsert({
         where: { period_entity: { period: date, entity } },
         create: { period: date, entity, status: "RUNNING", startedAt: new Date() },
         update: { status: "RUNNING", startedAt: new Date(), completedAt: null, warnings: [] },
-    })));
+    });
 
     try {
-        const entityResults = await Promise.all((["MACCELL", "8BIT"] as const).map(async (entity) => ({
-            entity,
-            ranges: await readEntityPeriod(entity, range.start, range.end),
-        })));
-        const summaries: InvoiceSystemAfipDiffSummary[] = [];
-        const warnings: string[] = [];
+        const ranges = await readEntityPeriod(range.start, range.end);
+        const warnings: string[] = systemSummaries.some((item) => item.entity === "MACCELL" && item.count > 0)
+            ? ["MACCELL: los comprobantes históricos de este emisor quedan fuera de la consulta actual a ARCA."] : [];
 
-        for (const { entity, ranges } of entityResults) {
-            const systemSummary = systemSummaries.find((item) => item.entity === entity);
-            if (!systemSummary) continue;
+        const systemSummary = systemSummaries.find((item) => item.entity === entity);
+        if (!systemSummary) throw new Error("Falta el resumen local del emisor.");
 
-            const afipSummary = createEmptyAfipSummaries().find((item) => item.entity === entity);
-            if (!afipSummary) continue;
+        const afipSummary = createEmptyAfipSummaries().find((item) => item.entity === entity);
+        if (!afipSummary) throw new Error("Falta el resumen ARCA del emisor.");
 
-            for (const rangeResult of ranges) {
-                afipSummary.count += rangeResult.summary.count;
-                afipSummary.totalAmount = roundCurrency(afipSummary.totalAmount + rangeResult.summary.totalAmount);
-                afipSummary.totalNet = roundCurrency(afipSummary.totalNet + rangeResult.summary.totalNet);
-                afipSummary.totalVat = roundCurrency(afipSummary.totalVat + rangeResult.summary.totalVat);
-                if (!rangeResult.complete) {
-                    warnings.push(`${entity}: ${rangeResult.failedVoucherNumbers.length} consultas no se completaron.`);
-                }
+        for (const rangeResult of ranges) {
+            afipSummary.count += rangeResult.summary.count;
+            afipSummary.totalAmount = roundCurrency(afipSummary.totalAmount + rangeResult.summary.totalAmount);
+            afipSummary.totalNet = roundCurrency(afipSummary.totalNet + rangeResult.summary.totalNet);
+            afipSummary.totalVat = roundCurrency(afipSummary.totalVat + rangeResult.summary.totalVat);
+            if (!rangeResult.complete) {
+                warnings.push(`${entity}: ${rangeResult.failedVoucherNumbers.length} consultas no se completaron.`);
             }
-
-            const afipLookups = ranges.flatMap((item) => item.queriedVouchers);
-            const entityLocalLookups = localLookups.filter((lookup) => lookup.entity === entity);
-            const comparison = compareInvoiceLookups(entityLocalLookups, afipLookups);
-            const isComplete = ranges.every((item) => item.complete);
-            const status: AfipReconciliationStatus = isComplete ? "COMPLETE" : "INCOMPLETE";
-            const baseDiff = buildSystemAfipDiffSummary([systemSummary], [afipSummary])[0];
-            const summary = withStoredStatus(baseDiff, status, comparison.onlyLocal.length, comparison.onlyAfip.length);
-            summaries.push(summary);
-
-            await db.afipReconciliation.update({
-                where: { period_entity: { period: date, entity } },
-                data: {
-                    status,
-                    localCount: summary.systemCount,
-                    afipCount: summary.afipCount,
-                    localTotal: summary.systemAmount,
-                    afipTotal: summary.afipAmount,
-                    differenceAmount: summary.differenceAmount,
-                    discrepancies: {
-                        onlyLocalCount: comparison.onlyLocal.length,
-                        onlyAfipCount: comparison.onlyAfip.length,
-                        onlyLocal: comparison.onlyLocal,
-                        onlyAfip: comparison.onlyAfip,
-                    },
-                    warnings: warnings.filter((warning) => warning.startsWith(`${entity}:`)),
-                    completedAt: new Date(),
-                },
-            });
         }
 
-        return { success: true, summaries, warnings, readAt: new Date().toISOString() };
+        const afipLookups = ranges.flatMap((item) => item.queriedVouchers);
+        const entityLocalLookups = localLookups.filter((lookup) => lookup.entity === entity);
+        const comparison = compareInvoiceLookups(entityLocalLookups, afipLookups);
+        const isComplete = ranges.every((item) => item.complete);
+        const status: AfipReconciliationStatus = isComplete ? "COMPLETE" : "INCOMPLETE";
+        const baseDiff = buildSystemAfipDiffSummary([systemSummary], [afipSummary])[0];
+        const summary = withStoredStatus(baseDiff, status, comparison.onlyLocal.length, comparison.onlyAfip.length);
+
+        await db.afipReconciliation.update({
+            where: { period_entity: { period: date, entity } },
+            data: {
+                status,
+                localCount: summary.systemCount,
+                afipCount: summary.afipCount,
+                localTotal: summary.systemAmount,
+                afipTotal: summary.afipAmount,
+                differenceAmount: summary.differenceAmount,
+                discrepancies: {
+                    onlyLocalCount: comparison.onlyLocal.length,
+                    onlyAfipCount: comparison.onlyAfip.length,
+                    onlyLocal: comparison.onlyLocal,
+                    onlyAfip: comparison.onlyAfip,
+                },
+                warnings,
+                completedAt: new Date(),
+            },
+        });
+
+        return { success: true, summaries: [summary], warnings, readAt: new Date().toISOString() };
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         console.error("AFIP invoice control error:", message);
         await db.afipReconciliation.updateMany({
-            where: { period: date, status: "RUNNING" },
+            where: { period: date, entity: ACTIVE_ISSUER.billingEntity, status: "RUNNING" },
             data: { status: "FAILED", warnings: ["No se pudo completar la lectura de ARCA."], completedAt: new Date() },
         });
         return emptyControlResult("No se pudo consultar ARCA en este momento.");

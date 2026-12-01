@@ -1,13 +1,13 @@
 "use client";
 
-import { Eye, Printer } from "lucide-react";
+import type { getInvoices } from "@/actions/invoice-actions";
+import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
 interface InvoiceDetailModalProps {
-    invoice: any;
+    invoice: Awaited<ReturnType<typeof getInvoices>>["invoices"][number];
 }
 
 // Component
@@ -63,7 +63,7 @@ export function InvoiceDetailModal({ invoice }: InvoiceDetailModalProps) {
                         <div className="space-y-1">
                             <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Razón Social</span>
                             <div className="font-medium bg-zinc-900/50 px-2 py-1 rounded inline-block text-xs font-bold text-blue-300 border border-zinc-800">
-                                {invoice.billingEntity || "MACCELL"}
+                                {invoice.billingEntity === "8BIT" ? "Grupo CADA SRL" : "MACCELL"}
                             </div>
                         </div>
                         <div className="space-y-1 col-span-2">
@@ -97,7 +97,7 @@ export function InvoiceDetailModal({ invoice }: InvoiceDetailModalProps) {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-zinc-800">
-                                    {invoice.sale.items.map((item: any) => (
+                                    {invoice.sale.items.map((item) => (
                                         <tr key={item.id} className="text-zinc-300">
                                             <td className="px-3 py-2">{item.name}</td>
                                             <td className="px-3 py-2 text-right text-zinc-500">{item.quantity}</td>

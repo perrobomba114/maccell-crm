@@ -108,7 +108,7 @@ export async function persistAuthorizedAdminInvoice(
                         netAmount: context.totals.net,
                         vatAmount: context.totals.vat,
                         totalAmount: context.totals.total,
-                        billingEntity: context.billingEntity,
+                        billingEntity: currentAttempt.billingEntity,
                     },
                 },
             },

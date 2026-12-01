@@ -11,8 +11,8 @@ const checkoutAfipSource = readFileSync(
     "utf8"
 );
 
-test("derives the POS fiscal entity from the authenticated branch and sends it explicitly to ARCA", () => {
-    assert.match(checkoutSource, /normalizeFiscalEntityFromBranch\(caller\.branch\)/);
+test("derives the POS fiscal entity from the active issuer and sends it explicitly to ARCA", () => {
+    assert.match(checkoutSource, /const billingEntity = ACTIVE_ISSUER\.billingEntity/);
     assert.match(
         checkoutSource,
         /generateAfipInvoiceForSale\(data, safeBranchId, billingEntity\)/

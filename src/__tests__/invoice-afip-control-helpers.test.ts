@@ -76,7 +76,7 @@ test("builds debit VAT summary without subtracting local expenses as received VA
     const summary = buildDebitVatSummary([
         {
             entity: "MACCELL",
-            label: "MACCELL - 3 locales",
+            label: "MACCELL (histórico)",
             count: 2,
             totalAmount: 1210,
             totalNet: 1000,
@@ -85,7 +85,7 @@ test("builds debit VAT summary without subtracting local expenses as received VA
         },
         {
             entity: "8BIT",
-            label: "8 Bit Accesorios",
+            label: "Grupo CADA SRL",
             count: 1,
             totalAmount: 605,
             totalNet: 500,
@@ -102,7 +102,7 @@ test("builds debit VAT summary without subtracting local expenses as received VA
         },
         {
             entity: "8BIT",
-            label: "8 Bit Accesorios",
+            label: "Grupo CADA SRL",
             debitVat: 105,
         },
     ]);

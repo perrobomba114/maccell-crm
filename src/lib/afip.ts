@@ -1,8 +1,6 @@
 import { Arca } from '@arcasdk/core';
-import fs from 'fs';
-import path from 'path';
 import { constants } from 'crypto';
-import { db } from "@/lib/db";
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import { formatArgentinaDate } from "@/lib/date-utils";
 
 
@@ -11,101 +9,24 @@ const formatAmount = (num: number) => Math.round(num * 100) / 100;
 
 // Environment variables
 const PRODUCTION = String(process.env.AFIP_PRODUCTION).toLowerCase() === 'true';
-const CUIT = parseInt(process.env.AFIP_CUIT || '0');
+function readCredential(value: string | undefined) {
+    if (!value) throw new Error("Faltan las credenciales fiscales de Grupo CADA SRL.");
+    return value.includes("-----BEGIN") ? value : Buffer.from(value, "base64").toString("utf8");
+}
 
-export async function getAfipClient(branchId?: string, forceEntity?: 'MACCELL' | '8BIT') {
-    let shouldUse8Bit = false;
-
-    // Determine credentials: Force Entity takes precedence, then Branch
-    if (forceEntity) {
-        shouldUse8Bit = forceEntity === '8BIT';
-    } else if (branchId) {
-        try {
-            const branch = await db.branch.findUnique({
-                where: { id: branchId },
-                select: { code: true }
-            });
-            if (branch && branch.code === '8BIT') {
-                shouldUse8Bit = true;
-            }
-        } catch {
-            console.error("Unable to resolve the AFIP branch context.");
-            // Fallback to default
-        }
+export async function getAfipClient() {
+    if (process.env.AFIP_CUIT_8BIT && process.env.AFIP_CUIT_8BIT !== String(ACTIVE_ISSUER.cuit)) {
+        throw new Error("El CUIT configurado no corresponde a Grupo CADA SRL.");
     }
-
-    // Select Credentials based on context
-    let selectedCuit = CUIT;
-    let selectedCertEnv = process.env.AFIP_CERT;
-    let selectedKeyEnv = process.env.AFIP_KEY;
-
-    if (shouldUse8Bit) {
-        const cuit8bit = process.env.AFIP_CUIT_8BIT;
-        if (cuit8bit) selectedCuit = parseInt(cuit8bit);
-
-        selectedCertEnv = process.env.AFIP_CERT_8BIT;
-        selectedKeyEnv = process.env.AFIP_KEY_8BIT;
-    }
-
-
-    // Resolve certificate paths (Legacy file fallback mostly for default)
-    const certDir = path.resolve(process.cwd(), 'afip-certs');
-    // We only use file paths as fallback if ENV is missing and we are in default mode.
-    // For 8BIT, we expect ENV vars mainly, but could support files if needed.
-    // Simplifying logic: Prioritize ENV content.
-
-    let certContent = '';
-    let keyContent = '';
-
-    try {
-        // 1. Try ENV Content directly
-        if (selectedCertEnv && selectedKeyEnv) {
-            certContent = selectedCertEnv;
-            keyContent = selectedKeyEnv;
-        }
-        // 2. Fallback to Files
-        else {
-            // For 8BIT, we look for specific files if ENV is missing
-            const certFilename = shouldUse8Bit ? 'cert_8bit.crt' : (process.env.AFIP_CERT || 'cert.pem');
-            const keyFilename = shouldUse8Bit ? 'key_8bit.key' : (process.env.AFIP_KEY || 'key.pem');
-
-            const certPath = path.join(certDir, certFilename);
-            const keyPath = path.join(certDir, keyFilename);
-
-            if (fs.existsSync(certPath) && fs.existsSync(keyPath)) {
-                certContent = fs.readFileSync(certPath, 'utf8');
-                keyContent = fs.readFileSync(keyPath, 'utf8');
-            } else {
-                // Critical Error if 8BIT credentials are missing
-                if (shouldUse8Bit) {
-                    throw new Error(`CRÍTICO: No se encontraron credenciales para 8 BIT. Revise variables AFIP_CERT_8BIT / AFIP_KEY_8BIT o archivos ${certFilename}.`);
-                }
-                throw new Error(`Certificates not found in ENV or at ${certPath}`);
-            }
-        }
-
-        // Handle Base64 from ENV if needed
-        if (!certContent.includes('-----BEGIN')) {
-            certContent = Buffer.from(certContent, 'base64').toString('utf-8');
-        }
-        if (!keyContent.includes('-----BEGIN')) {
-            keyContent = Buffer.from(keyContent, 'base64').toString('utf-8');
-        }
-
-    } catch {
-        console.error("Unable to load AFIP credentials.");
-        throw new Error("Could not read AFIP certificates.");
-    }
-
     // Initialize ARCA Client
     // TECH_DEBT(2026-04): @arcasdk/core options type is incomplete (missing
     // useSoap12, useHttpsAgent, ciphers, minVersion, secureOptions, rejectUnauthorized).
     // Impacto: pierde verificación de tipos en init de AFIP.
     // Fix real: contribuir tipos upstream o declarar interfaz local completa.
     const arca = new Arca({
-        cuit: selectedCuit, // Use the selected CUIT
-        cert: certContent,
-        key: keyContent,
+        cuit: ACTIVE_ISSUER.cuit,
+        cert: readCredential(process.env.AFIP_CERT_8BIT),
+        key: readCredential(process.env.AFIP_KEY_8BIT),
         production: PRODUCTION,
         useSoap12: false,
         useHttpsAgent: true,
@@ -169,8 +90,10 @@ export async function createAfipInvoice(data: {
     billingEntity?: 'MACCELL' | '8BIT'; // Optional: Explicit override
 }) {
     try {
-        // Pass branchId and billingEntity to client factory to select correct CUIT/Cert
-        const arca = await getAfipClient(data.branchId, data.billingEntity);
+        if (data.salesPoint !== ACTIVE_ISSUER.salesPoint || data.billingEntity !== ACTIVE_ISSUER.billingEntity) {
+            throw new Error("Emisor o punto de venta no habilitado.");
+        }
+        const arca = await getAfipClient();
 
         // Construct payload for createNextVoucher (INextVoucher)
         const date = formatArgentinaDate(new Date(), "yyyyMMdd");

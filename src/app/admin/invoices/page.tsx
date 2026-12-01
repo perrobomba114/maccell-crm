@@ -89,7 +89,7 @@ export default async function InvoicesPage({
                                     </Badge>
                                 </div>
                                 <p className="text-sm text-muted-foreground">
-                                    Control fiscal por certificado · MACCELL consolida sus 3 locales · 8 Bit Accesorios separado.
+                                    Grupo CADA SRL · CUIT 30-71902227-4 · Punto de venta 00003 para las cuatro sucursales.
                                 </p>
                             </div>
                         </div>
@@ -154,7 +154,7 @@ export default async function InvoicesPage({
                                                         {format(inv.createdAt, "dd/MM/yyyy HH:mm", { locale: es })}
                                                     </span>
                                                 </div>
-                                                <span className="font-bold text-sm">{inv.billingEntity === "8BIT" ? "8 Bit Accesorios" : "MACCELL"}</span>
+                                                <span className="font-bold text-sm">{inv.billingEntity === "8BIT" ? "Grupo CADA SRL" : "MACCELL"}</span>
                                                 <span className="text-xs text-muted-foreground">{inv.sale.branch.name}</span>
                                             </div>
                                             <div className="text-right flex flex-col items-end gap-1">
@@ -215,7 +215,7 @@ export default async function InvoicesPage({
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="flex flex-col">
-                                                        <span className="font-bold">{inv.billingEntity === "8BIT" ? "8 Bit Accesorios" : "MACCELL"}</span>
+                                                        <span className="font-bold">{inv.billingEntity === "8BIT" ? "Grupo CADA SRL" : "MACCELL"}</span>
                                                         <span className="text-xs text-muted-foreground">{inv.sale.branch.name}</span>
                                                     </div>
                                                 </TableCell>

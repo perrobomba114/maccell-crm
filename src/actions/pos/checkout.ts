@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/actions/auth-actions";
 import { generateAfipInvoiceForSale } from "./checkout-afip";
 import { saveSaleTransaction } from "./checkout-db";
 import { sendPostSaleNotifications } from "./checkout-notifications";
-import { normalizeFiscalEntityFromBranch } from "../invoice-summary-helpers";
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import { db } from "@/lib/db";
 import { isPosDeliveryBlockedStatus } from "@/lib/repairs/status";
 import { notifyBlockedRepairDeliveryAttempt } from "./repair-delivery-policy";
@@ -49,7 +49,7 @@ export async function processPosSale(data: {
     
     const safeVendorId = caller.id;
     const safeBranchId = caller.branch?.id || data.branchId;
-    const billingEntity = normalizeFiscalEntityFromBranch(caller.branch);
+    const billingEntity = ACTIVE_ISSUER.billingEntity;
 
     if (!data.items || data.items.length === 0) {
         return { success: false, error: "El carrito está vacío." };
@@ -81,12 +81,13 @@ export async function processPosSale(data: {
         if (!["CUIT", "DNI", "FINAL"].includes(data.invoiceData.docType)) {
             return { success: false, error: "Tipo de documento inválido." };
         }
-        if (!data.invoiceData.salesPoint || data.invoiceData.salesPoint <= 0) {
-            return { success: false, error: "Punto de venta inválido." };
-        }
         if (!data.invoiceData.customerName?.trim()) {
             return { success: false, error: "Nombre del cliente requerido para la factura." };
         }
+    }
+
+    if (data.invoiceData?.generate) {
+        data = { ...data, invoiceData: { ...data.invoiceData, salesPoint: ACTIVE_ISSUER.salesPoint } };
     }
 
     let afipResult: Awaited<ReturnType<typeof generateAfipInvoiceForSale>> | null = null;

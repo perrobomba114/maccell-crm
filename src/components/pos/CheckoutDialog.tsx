@@ -36,7 +36,6 @@ interface CheckoutDialogProps {
     isInvoiceModalOpen: boolean;
     setIsInvoiceModalOpen: (v: boolean) => void;
     onInvoiceConfirm: (data: InvoiceData) => void;
-    branchData: { name: string };
 }
 
 export function CheckoutDialog({
@@ -56,7 +55,6 @@ export function CheckoutDialog({
     isInvoiceModalOpen,
     setIsInvoiceModalOpen,
     onInvoiceConfirm,
-    branchData
 }: CheckoutDialogProps) {
     const paidAmount = partialPayments.reduce((acc, curr) => acc + curr.amount, 0);
     const targetTotal = parseFloat(editableTotal) || total;
@@ -263,7 +261,6 @@ export function CheckoutDialog({
                     onOpenChange={setIsInvoiceModalOpen}
                     onConfirm={onInvoiceConfirm}
                     totalAmount={parseFloat(editableTotal) || total}
-                    defaultSalesPoint={branchData.name.toUpperCase().includes("8 BIT") ? "3" : "10"}
                 />
             </DialogContent>
         </Dialog>

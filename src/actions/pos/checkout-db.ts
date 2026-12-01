@@ -1,3 +1,4 @@
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import { validatePosAmounts } from "@/lib/pos-payment-validation";
 import { db } from "@/lib/db";
 import { PaymentMethod, Role } from "@prisma/client";
@@ -68,10 +69,6 @@ export async function saveSaleTransaction(
         });
 
         if (afipResult && data.invoiceData) {
-            const branch = await tx.branch.findUnique({ where: { id: branchId } });
-            const is8Bit = branch?.code === '8BIT' || branch?.name?.toUpperCase().includes('8 BIT');
-            const billingEntity = is8Bit ? '8BIT' : 'MACCELL';
-
             await tx.saleInvoice.create({
                 data: {
                     saleId: sale.id,
@@ -86,7 +83,7 @@ export async function saveSaleTransaction(
                     netAmount: totalNet,
                     vatAmount: totalVat,
                     totalAmount: data.total,
-                    billingEntity: billingEntity
+                    billingEntity: ACTIVE_ISSUER.billingEntity
                 }
             });
         }

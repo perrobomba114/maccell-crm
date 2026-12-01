@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { resolveAdminFiscalContext, validateAndCalculateAdminInvoice } from "../lib/admin-invoice-validation";
+import { validateAndCalculateAdminInvoice } from "../lib/admin-invoice-validation";
 
 const baseInput = {
     requestId: "019f72c7-41f9-77b0-94e3-57fb3a1f9491",
@@ -47,16 +47,6 @@ test("admin invoice validation rejects non-positive quantities and prices", () =
     assert.equal(result.success, false);
 });
 
-test("admin invoice validation derives entity and sales point from the selected branch", () => {
-    assert.deepEqual(resolveAdminFiscalContext({ name: "MACCELL 2", code: "M2" }), {
-        billingEntity: "MACCELL",
-        salesPoint: 10,
-    });
-    assert.deepEqual(resolveAdminFiscalContext({ name: "8 BIT ACCESORIOS", code: "8BIT" }), {
-        billingEntity: "8BIT",
-        salesPoint: 3,
-    });
-});
 
 test("admin invoice validation preserves the selected payment method", () => {
     const result = validateAndCalculateAdminInvoice({

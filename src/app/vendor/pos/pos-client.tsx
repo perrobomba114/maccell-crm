@@ -170,7 +170,6 @@ export function PosClient({ vendorId, vendorName, branchId, branchData }: PosCli
                     setIsInvoiceModalOpen(false);
                     toast.success("Factura configurada");
                 }}
-                branchData={branchData}
             />
 
             <ExpenseDialog

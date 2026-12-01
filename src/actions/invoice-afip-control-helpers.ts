@@ -160,7 +160,7 @@ export function buildAfipRanges(invoices: InvoiceForAfipSeed[]) {
 
 export function createEmptyAfipSummaries(): InvoiceEntitySummary[] {
     return [
-        { entity: "MACCELL", label: "MACCELL - 3 locales", count: 0, totalAmount: 0, totalNet: 0, totalVat: 0, branches: [] },
-        { entity: "8BIT", label: "8 Bit Accesorios", count: 0, totalAmount: 0, totalNet: 0, totalVat: 0, branches: [] },
+        { entity: "MACCELL", label: "MACCELL (histórico)", count: 0, totalAmount: 0, totalNet: 0, totalVat: 0, branches: [] },
+        { entity: "8BIT", label: "Grupo CADA SRL", count: 0, totalAmount: 0, totalNet: 0, totalVat: 0, branches: [] },
     ];
 }

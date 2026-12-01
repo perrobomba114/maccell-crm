@@ -1,5 +1,6 @@
 "use client";
 
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ArrowLeft, CheckCircle2, CircleCheck, FileCheck2, Loader2, Plus, ShieldAlert } from "lucide-react";
@@ -13,7 +14,7 @@ import type { InvoiceBranchOption } from "@/types/invoice-form";
 export function CreateInvoiceModal({ branches }: { branches: InvoiceBranchOption[] }) {
     const form = useInvoiceForm(branches);
     const activeBranch = branches.find((branch) => branch.id === form.branchId);
-    const salesPoint = form.billingEntity === "8BIT" ? 3 : 10;
+    const salesPoint = ACTIVE_ISSUER.salesPoint;
 
     return (
         <Dialog open={form.open} onOpenChange={form.setOpen}>
@@ -50,7 +51,6 @@ export function CreateInvoiceModal({ branches }: { branches: InvoiceBranchOption
                             handleSearchCuit={form.handleSearchCuit}
                         />
                         <InvoiceConfigSection
-                            billingEntity={form.billingEntity}
                             invoiceType={form.invoiceType}
                             concept={form.concept}
                             paymentMethod={form.paymentMethod}
@@ -59,8 +59,6 @@ export function CreateInvoiceModal({ branches }: { branches: InvoiceBranchOption
                             paymentDueDate={form.paymentDueDate}
                             branchId={form.branchId}
                             branches={branches}
-                            branchesByEntity={form.branchesByEntity}
-                            setBillingEntity={form.setBillingEntity}
                             setInvoiceType={form.setInvoiceType}
                             setConcept={form.setConcept}
                             setPaymentMethod={form.setPaymentMethod}
@@ -85,7 +83,7 @@ export function CreateInvoiceModal({ branches }: { branches: InvoiceBranchOption
                             <p><b>La emisión en ARCA es irreversible.</b> Verificá entidad, receptor e importes antes de confirmar.</p>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <ReviewField label="Entidad fiscal" value={form.billingEntity === "8BIT" ? "8 Bit Accesorios" : "MACCELL"} />
+                            <ReviewField label="Entidad fiscal" value={ACTIVE_ISSUER.name} />
                             <ReviewField label="Punto de venta" value={String(salesPoint).padStart(5, "0")} />
                             <ReviewField label="Comprobante" value={`Factura ${form.invoiceType}`} />
                             <ReviewField label="Sucursal" value={activeBranch?.name || "Sin seleccionar"} />

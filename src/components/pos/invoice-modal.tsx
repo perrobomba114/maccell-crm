@@ -1,5 +1,6 @@
 "use client";
 
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -31,10 +32,9 @@ interface InvoiceModalProps {
     onOpenChange: (open: boolean) => void;
     onConfirm: (data: InvoiceData) => void;
     totalAmount: number;
-    defaultSalesPoint?: string;
 }
 
-export function InvoiceModal({ open, onOpenChange, onConfirm, totalAmount, defaultSalesPoint = "10" }: InvoiceModalProps) {
+export function InvoiceModal({ open, onOpenChange, onConfirm, totalAmount }: InvoiceModalProps) {
     const [isLoadingCuit, setIsLoadingCuit] = useState(false);
 
     // Form State
@@ -43,7 +43,6 @@ export function InvoiceModal({ open, onOpenChange, onConfirm, totalAmount, defau
     const [docNumber, setDocNumber] = useState("");
     const [name, setName] = useState("");
     const [address, setAddress] = useState("");
-    const [salesPoint, setSalesPoint] = useState(defaultSalesPoint); // Default POS sales point (Matched with AFIP registration)
     const [ivaCondition, setIvaCondition] = useState("");
 
     // Concept & Dates
@@ -133,7 +132,7 @@ export function InvoiceModal({ open, onOpenChange, onConfirm, totalAmount, defau
 
         onConfirm({
             generate: true,
-            salesPoint: parseInt(salesPoint) || 10,
+            salesPoint: ACTIVE_ISSUER.salesPoint,
             invoiceType,
             docType,
             docNumber: docType === "FINAL" ? "0" : docNumber,
@@ -277,13 +276,11 @@ export function InvoiceModal({ open, onOpenChange, onConfirm, totalAmount, defau
                             <div className="space-y-3">
                                 <Label className="text-zinc-400 font-medium">Punto de Venta (AFIP)</Label>
                                 <Input
-                                    type="number"
-                                    value={salesPoint}
-                                    onChange={(e) => setSalesPoint(e.target.value)}
+                                    value={String(ACTIVE_ISSUER.salesPoint).padStart(5, "0")}
+                                    readOnly
                                     className="bg-zinc-950 border-zinc-700 font-mono"
-                                    placeholder="Ej: 10"
                                 />
-                                <p className="text-[10px] text-zinc-500">Asegúrese que este punto exista en AFIP para la empresa seleccionada.</p>
+                                <p className="text-[10px] text-zinc-500">{ACTIVE_ISSUER.name}</p>
                             </div>
 
                             <div className="space-y-3">

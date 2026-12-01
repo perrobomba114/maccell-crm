@@ -3,10 +3,9 @@
 import { getCurrentUser } from "@/actions/auth-actions";
 import { db } from "@/lib/db";
 import { createAfipInvoice, getAfipClient, getTaxpayerDetails } from "@/lib/afip";
-import { getIvaConditionId } from "@/lib/afip-utils";
+import { ACTIVE_ISSUER, getIvaConditionId } from "@/lib/afip-utils";
 import { recoverAuthorizedVoucher } from "@/lib/afip-voucher-recovery";
 import {
-    resolveAdminFiscalContext,
     validateAndCalculateAdminInvoice,
     type AdminInvoiceInput,
 } from "@/lib/admin-invoice-validation";
@@ -52,9 +51,9 @@ export async function generateAdminInvoice(input: AdminInvoiceInput) {
 
     const branch = await db.branch.findUniqueOrThrow({
         where: { id: validation.data.branchId },
-        select: { id: true, name: true, code: true },
+        select: { id: true },
     });
-    const fiscalContext = resolveAdminFiscalContext(branch);
+    const fiscalContext = ACTIVE_ISSUER;
     const context = {
         requestedById: caller.id,
         billingEntity: fiscalContext.billingEntity,
@@ -126,7 +125,7 @@ export async function generateAdminInvoice(input: AdminInvoiceInput) {
         let voucherNumber = afipResult.data.voucherNumber;
         let caeExpiration = afipResult.data.caeFchVto;
         if (!voucherNumber || !caeExpiration) {
-            const client = await getAfipClient(branch.id, fiscalContext.billingEntity);
+            const client = await getAfipClient();
             const recovered = await recoverAuthorizedVoucher(
                 client.electronicBillingService,
                 fiscalContext.salesPoint,

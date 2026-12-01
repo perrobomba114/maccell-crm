@@ -1,11 +1,11 @@
+import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Building2, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import type { InvoiceBranchOption, InvoicePaymentMethod } from "@/types/invoice-form";
 
 interface InvoiceConfigSectionProps {
-    billingEntity: "MACCELL" | "8BIT";
     invoiceType: "A" | "B";
     concept: 1 | 2 | 3;
     paymentMethod: InvoicePaymentMethod;
@@ -14,8 +14,6 @@ interface InvoiceConfigSectionProps {
     paymentDueDate: string;
     branchId: string;
     branches: InvoiceBranchOption[];
-    branchesByEntity: Record<"MACCELL" | "8BIT", InvoiceBranchOption[]>;
-    setBillingEntity: (val: "MACCELL" | "8BIT") => void;
     setInvoiceType: (val: "A" | "B") => void;
     setConcept: (val: 1 | 2 | 3) => void;
     setPaymentMethod: (val: InvoicePaymentMethod) => void;
@@ -26,8 +24,8 @@ interface InvoiceConfigSectionProps {
 }
 
 export function InvoiceConfigSection({
-    billingEntity, invoiceType, concept, paymentMethod, serviceDateFrom, serviceDateTo, paymentDueDate,
-    branchId, branches, branchesByEntity, setBillingEntity, setInvoiceType, setConcept,
+    invoiceType, concept, paymentMethod, serviceDateFrom, serviceDateTo, paymentDueDate,
+    branchId, branches, setInvoiceType, setConcept,
     setPaymentMethod, setServiceDateFrom, setServiceDateTo, setPaymentDueDate, setBranchId
 }: InvoiceConfigSectionProps) {
     return (
@@ -44,7 +42,7 @@ export function InvoiceConfigSection({
                             <SelectValue placeholder="Seleccionar local" />
                         </SelectTrigger>
                         <SelectContent className="bg-zinc-900 border-zinc-800">
-                            {(branchesByEntity[billingEntity].length > 0 ? branchesByEntity[billingEntity] : branches).map(b => (
+                            {branches.map(b => (
                                 <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
                             ))}
                         </SelectContent>
@@ -53,22 +51,7 @@ export function InvoiceConfigSection({
 
                 <div className="space-y-3">
                     <Label className="text-zinc-400 font-medium">Facturar como</Label>
-                    <div className="grid grid-cols-2 gap-3">
-                        <button
-                            onClick={() => setBillingEntity("MACCELL")}
-                            className={`flex flex-col items-center justify-center gap-1 p-3 rounded-xl border transition-all ${billingEntity === "MACCELL" ? "bg-blue-600/20 border-blue-500 text-blue-400" : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:border-zinc-700"}`}
-                        >
-                            <Building2 className="w-5 h-5 mb-1" />
-                            <span className="text-sm font-bold">Maccell</span>
-                        </button>
-                        <button
-                            onClick={() => setBillingEntity("8BIT")}
-                            className={`flex flex-col items-center justify-center gap-1 p-3 rounded-xl border transition-all ${billingEntity === "8BIT" ? "bg-purple-600/20 border-purple-500 text-purple-400" : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:border-zinc-700"}`}
-                        >
-                            <Building2 className="w-5 h-5 mb-1" />
-                            <span className="text-sm font-bold">8 Bit</span>
-                        </button>
-                    </div>
+                    <p>{ACTIVE_ISSUER.name}</p>
                 </div>
 
                 <div className="space-y-3">

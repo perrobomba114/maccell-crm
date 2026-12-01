@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { generateAdminInvoice, searchCuit } from "@/lib/actions/admin-invoice";
 import { validateAndCalculateAdminInvoice } from "@/lib/admin-invoice-validation";
@@ -19,7 +19,6 @@ export function useInvoiceForm(branches: InvoiceBranchOption[], initialBranchId?
 
     const [branchId, setBranchId] = useState(initialBranchId || branches[0]?.id || "");
     const [invoiceType, setInvoiceType] = useState<"A" | "B">("B");
-    const [billingEntity, setBillingEntity] = useState<"MACCELL" | "8BIT">("MACCELL");
     const [concept, setConcept] = useState<1 | 2 | 3>(1);
     const [paymentMethod, setPaymentMethod] = useState<InvoicePaymentMethod>("CASH");
     const today = formatArgentinaDate();
@@ -34,19 +33,6 @@ export function useInvoiceForm(branches: InvoiceBranchOption[], initialBranchId?
     const [items, setItems] = useState<InvoiceItemForm[]>([
         { id: crypto.randomUUID(), description: "", quantity: 1, unitPrice: 0, vatCondition: "21" },
     ]);
-
-    const branchesByEntity = useMemo(() => ({
-        MACCELL: branches.filter((branch) => branch.code !== "8BIT" && !branch.name.toUpperCase().includes("8 BIT")),
-        "8BIT": branches.filter((branch) => branch.code === "8BIT" || branch.name.toUpperCase().includes("8 BIT")),
-    }), [branches]);
-
-    useEffect(() => {
-        const entityBranches = branchesByEntity[billingEntity];
-        const firstBranchId = entityBranches[0]?.id;
-        if (firstBranchId && !entityBranches.some((branch) => branch.id === branchId)) {
-            setBranchId(firstBranchId);
-        }
-    }, [billingEntity, branchId, branchesByEntity]);
 
     const totals = useMemo(() => {
         const total = Math.round(items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) * 100) / 100;
@@ -154,8 +140,8 @@ export function useInvoiceForm(branches: InvoiceBranchOption[], initialBranchId?
 
     return {
         open, setOpen: handleOpenChange, step, setStep, result, isLoading, isSearching,
-        branchId, setBranchId, invoiceType, setInvoiceType, billingEntity, setBillingEntity,
-        branchesByEntity, concept, setConcept, paymentMethod, setPaymentMethod, serviceDateFrom, setServiceDateFrom,
+        branchId, setBranchId, invoiceType, setInvoiceType,
+        concept, setConcept, paymentMethod, setPaymentMethod, serviceDateFrom, setServiceDateFrom,
         serviceDateTo, setServiceDateTo, paymentDueDate, setPaymentDueDate,
         docType, docNumber, setDocNumber: handleDocNumberChange, customerName, setCustomerName,
         customerAddress, setCustomerAddress, ivaCondition, items, totals,
