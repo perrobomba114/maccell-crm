@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
-  "generado": "2026-12-01",
-  "commit": "2698b20",
+  "generado": "2026-12-02",
+  "commit": "553c13a",
   "resumen": [
     [
       "lenguaje",
@@ -9,19 +9,19 @@
     ],
     [
       "base",
-      "PostgreSQL (Prisma, 42 modelos) + base RAG (7 tablas)"
+      "PostgreSQL (Prisma, 43 modelos) + base RAG (7 tablas)"
     ],
     [
       "modulos",
-      "866"
+      "871"
     ],
     [
       "lineas",
-      "88.393"
+      "88.618"
     ],
     [
       "endpoints",
-      "66"
+      "67"
     ],
     [
       "variables de entorno",
@@ -479,6 +479,27 @@
       "auto": false
     },
     {
+      "id": "auto-src-app-api",
+      "nombre": "api",
+      "capa": "entrada",
+      "x": 1934,
+      "w": 190,
+      "sub": "src/app/api",
+      "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
+      "detalle": [],
+      "archivos": [
+        "src/app/api/webhooks/nave/[environment]/route.ts"
+      ],
+      "color": "gris",
+      "lineas": 15,
+      "nArchivos": 1,
+      "rutas": [
+        "src/app/api/"
+      ],
+      "auto": true,
+      "revisar": true
+    },
+    {
       "id": "api-estado-publico",
       "nombre": "API estado público",
       "capa": "api",
@@ -893,8 +914,8 @@
         "src/lib/admin-repairs-query.ts"
       ],
       "color": "gris",
-      "lineas": 2684,
-      "nArchivos": 33,
+      "lineas": 2736,
+      "nArchivos": 34,
       "rutas": [
         "src/lib/"
       ],
@@ -1280,8 +1301,8 @@
         "docker-compose.yml"
       ],
       "color": "amarillo",
-      "lineas": 1493,
-      "nArchivos": 20,
+      "lineas": 1513,
+      "nArchivos": 21,
       "rutas": [
         "prisma/",
         "scripts/docker-init.sql",
@@ -1521,8 +1542,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1603,8 +1624,8 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11090,
-      "nArchivos": 190,
+      "lineas": 11122,
+      "nArchivos": 191,
       "rutas": [
         "src/__tests__/",
         "scripts/tests/",
@@ -2559,6 +2580,7 @@
       "POST /api/schematics/index",
       "POST /api/schematics/repairs/[repairId]/consultations",
       "POST /api/schematics/repairs/[repairId]/entries",
+      "POST /api/webhooks/nave/[environment]",
       "POST /embed (worker Python)",
       "POST /internal/embed (worker Python)",
       "PUT /api/admin/spare-parts/[id]"
@@ -2579,6 +2601,7 @@
       "DigitalScreenSync",
       "Expense",
       "FiscalEmissionAttempt",
+      "NaveNotificationReceipt",
       "Notification",
       "Product",
       "ProductStock",

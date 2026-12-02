@@ -841,3 +841,15 @@ enum ReturnStatus {
   ACCEPTED
   REJECTED
 }
+
+/// Unverified notifications. Only an authenticated lookup at Nave can confirm a payment.
+model NaveNotificationReceipt {
+  environment       String   @db.VarChar(10)
+  paymentId         String   @db.VarChar(128)
+  externalPaymentId String?  @db.VarChar(36)
+  firstReceivedAt   DateTime @default(now())
+  lastReceivedAt    DateTime @default(now())
+
+  @@id([environment, paymentId])
+  @@map("nave_notification_receipts")
+}
