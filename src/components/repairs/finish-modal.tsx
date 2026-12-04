@@ -88,7 +88,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const warrantyInputId = useId();
     const [rejectWarranty, setRejectWarranty] = useState(false);
     const [warrantyReason, setWarrantyReason] = useState("");
-    const canRejectWarranty = repair.isWarranty && !!statusId && Number(statusId) !== REPAIR_STATUS.PAUSED;
+    const canRejectWarranty = repair.isWarranty && Number(statusId) !== REPAIR_STATUS.PAUSED;
     const [isWet, setIsWet] = useState<boolean>(!!repair.isWet);
     const [hasSimCard, setHasSimCard] = useState<boolean>(!!repair.hasSimCard);
     const [hasMemoryCard, setHasMemoryCard] = useState<boolean>(!!repair.hasMemoryCard);
@@ -357,13 +357,14 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                             </div>
                         </div>
 
-                        {canRejectWarranty && (
-                            <div className="space-y-3 rounded-xl border border-amber-500/40 p-3">
+                        {repair.isWarranty && (
+                            <div className="space-y-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-slate-100">
                                 <label htmlFor={warrantyInputId} className="flex items-center gap-2 text-sm font-semibold">
-                                    <input id={warrantyInputId} type="checkbox" checked={rejectWarranty} onChange={event => setRejectWarranty(event.target.checked)} />
+                                    <input id={warrantyInputId} type="checkbox" disabled={!canRejectWarranty} checked={canRejectWarranty && rejectWarranty} onChange={event => setRejectWarranty(event.target.checked)} />
                                     Esto no es garantía
                                 </label>
-                                {rejectWarranty && (
+                                {!canRejectWarranty && <p className="text-xs text-slate-300">La garantía se evalúa al cerrar el trabajo.</p>}
+                                {canRejectWarranty && rejectWarranty && (
                                     <label htmlFor={`${warrantyInputId}-reason`} className="block space-y-2 text-sm">
                                         <span>¿Por qué la falla queda fuera de la garantía del trabajo anterior?</span>
                                         <Textarea id={`${warrantyInputId}-reason`} required value={warrantyReason} onChange={event => setWarrantyReason(event.target.value)} />
