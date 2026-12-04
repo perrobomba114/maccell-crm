@@ -34,14 +34,15 @@ export function AdminRepairsFilters({
 }: AdminRepairsFiltersProps) {
     const todayStr = getTodayRepairDateFilter();
     const rawDate = searchParams.get('date');
+    const rejected = searchParams.get("warranty") === "rejected";
     const searchTerm = localSearchTerm.trim();
-    const activeDate = resolveAdminRepairDateSelection(rawDate);
+    const activeDate = rejected && !rawDate ? "" : resolveAdminRepairDateSelection(rawDate);
     const isSearchWithoutExplicitDate = searchTerm.length > 0 && !rawDate;
     const hasActiveFilters = searchTerm.length > 0
         || activeDate !== todayStr
         || Boolean(searchParams.get('techId'))
         || selectedBranchId !== "ALL"
-        || showOnlyWarranty
+        || rejected || showOnlyWarranty
         || Boolean(searchParams.get("status"));
 
     return (
@@ -66,6 +67,7 @@ export function AdminRepairsFilters({
                 
                 <div className="flex gap-2 w-full md:w-auto">
                     {[
+                        ...(rejected ? [{ label: "Todas las fechas", value: "", active: !rawDate }] : []),
                         { label: "Hoy", value: todayStr, active: activeDate === todayStr },
                         { label: "Este Mes", value: "MONTH", active: activeDate === "MONTH" }
                     ].map((period) => (
@@ -93,7 +95,7 @@ export function AdminRepairsFilters({
                         {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
                     </select>
                 </label>
-                <label className="block w-full min-w-0 text-sm font-medium sm:w-48">Mes de reparaciones
+                <label className="block w-full min-w-0 text-sm font-medium sm:w-48">{rejected ? "Mes del rechazo" : "Mes de reparaciones"}
                     <input type="month" className="mt-1 block h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 text-base"
                         value={activeDate === "MONTH" ? todayStr.slice(0, 7) : /^\d{4}-\d{2}$/.test(activeDate) ? activeDate : ""}
                         onChange={e => { if (e.target.value) updateParams({ date: e.target.value }); }} />
@@ -127,6 +129,16 @@ export function AdminRepairsFilters({
                         >
                             {showOnlyWarranty ? <ShieldCheck className="h-4 w-4" /> : <ShieldAlert className="h-4 w-4" />}
                             Solo Garantías
+                        </Button>
+
+                        <Button
+                            variant={rejected ? "default" : "outline"}
+                            size="sm"
+                            aria-pressed={rejected}
+                            className="h-11 font-bold"
+                            onClick={() => updateParams({ warranty: rejected ? null : "rejected", ingresos: null })}
+                        >
+                            Garantías rechazadas
                         </Button>
 
                         {(

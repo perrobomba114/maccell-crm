@@ -54,6 +54,14 @@ export type AdminRepair = {
 
 export type AdminRepairsResult = {
     repairs: AdminRepair[];
+    rejections?: {
+        id: string;
+        repairId: string;
+        ticket: string;
+        technician: string | null;
+        date: Date;
+        reason: string;
+    }[];
     total: number;
     page: number;
     pageSize: number;

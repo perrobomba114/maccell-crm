@@ -17,6 +17,7 @@ import type { AdminRepairBranch, AdminRepairStatus, AdminRepairsResult } from "@
 import type { RepairDetails } from "./repair-details-dialog";
 import type { LoadingRepairAction } from "./components/AdminRepairRowActions";
 import { shouldPauseAdminRepairsAutoRefresh } from "@/lib/admin-repairs-refresh";
+import { formatArgentinaDate } from "@/lib/date-utils";
 import { usePolling } from "@/hooks/use-polling";
 import { buildAdminRepairSearchParamUpdates } from "@/lib/admin-repairs-filter-updates";
 import { removeRepairDetailsParam } from "@/lib/repair-chat/navigation";
@@ -30,6 +31,7 @@ export function AdminRepairsTable({ repairsData, branches, statuses }: { repairs
     const selectedBranchId = searchParams.get('branch') || 'ALL';
     const currentPage = repairsData.page;
     const showOnlyWarranty = searchParams.get('warranty') === '1';
+    const rejected = searchParams.get("warranty") === "rejected";
     const requestedRepairId = searchParams.get("repairId");
 
     const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -83,12 +85,12 @@ export function AdminRepairsTable({ repairsData, branches, statuses }: { repairs
         if (nextSearchTerm !== searchTerm.trim()) {
             const timer = window.setTimeout(() => {
                 pendingSearchTermRef.current = nextSearchTerm;
-                updateParams(buildAdminRepairSearchParamUpdates(nextSearchTerm));
+                updateParams(rejected ? { q: nextSearchTerm || null } : buildAdminRepairSearchParamUpdates(nextSearchTerm));
             }, 350);
 
             return () => window.clearTimeout(timer);
         }
-    }, [localSearchTerm, searchTerm, updateParams]);
+    }, [localSearchTerm, searchTerm, updateParams, rejected]);
 
     const totalPages = Math.ceil(repairsData.total / repairsData.pageSize);
     const startIndex = (currentPage - 1) * repairsData.pageSize;
@@ -177,7 +179,30 @@ export function AdminRepairsTable({ repairsData, branches, statuses }: { repairs
                 searchParams={searchParams}
             />
 
-            <AdminRepairsList
+            {repairsData.rejections ? (
+                <section aria-label="Resultados de garantías rechazadas" aria-busy={isPending}>
+                    {repairsData.rejections.length === 0 ? (
+                        <p className="py-8 text-center text-muted-foreground">No hay garantías rechazadas con estos filtros.</p>
+                    ) : (
+                        <ul className="divide-y rounded-lg border">
+                            {repairsData.rejections.map(row => (
+                                <li key={row.id} className="grid gap-2 p-4 md:grid-cols-[1fr_1fr_1fr_2fr]">
+                                    <div><span className="block text-xs text-muted-foreground">Ticket</span>
+                                        <button className="font-semibold underline" onClick={() => void handleOpenRepairDetails(row.repairId)}>{row.ticket}</button>
+                                    </div>
+                                    <div><span className="block text-xs text-muted-foreground">Técnico</span>{row.technician ?? "Sin registro"}</div>
+                                    <div><span className="block text-xs text-muted-foreground">Fecha del rechazo</span>
+                                        <time dateTime={row.date.toISOString()}>{formatArgentinaDate(row.date, "dd/MM/yyyy HH:mm")}</time>
+                                    </div>
+                                    <div className="min-w-0"><span className="block text-xs text-muted-foreground">Motivo</span>
+                                        <p className="whitespace-pre-wrap break-words">{row.reason}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            ) : <AdminRepairsList
                 repairs={repairsData.repairs}
                 isPending={isPending}
                 loadingRepairAction={loadingRepairAction}
@@ -188,7 +213,7 @@ export function AdminRepairsTable({ repairsData, branches, statuses }: { repairs
                 getRepairByIdAction={getRepairByIdAction}
                 currencyFormatter={currencyFormatter}
                 router={router}
-            />
+            />}
 
             <AdminRepairsPagination
                 currentPage={currentPage}

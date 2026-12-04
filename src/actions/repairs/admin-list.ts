@@ -7,6 +7,34 @@ import type { AdminRepairsQuery, AdminRepairsResult } from "@/types/admin-repair
 import { normalizeAdminRepairsQuery, buildAdminRepairsWhere } from "@/lib/admin-repairs-query";
 import { FINAL_REPAIR_STATUS_IDS as FINISHED_HISTORY_STATUS_IDS } from "@/lib/repair-time-metrics";
 
+import { buildWarrantyRejectionWhere, WARRANTY_REJECTION_PREFIX } from "@/lib/repairs/warranty-rejection";
+
+export async function getWarrantyRejectionsForAdmin(input: AdminRepairsQuery): Promise<AdminRepairsResult> {
+    const caller = await getCurrentUser();
+    if (caller?.role !== "ADMIN") throw new Error("No autorizado");
+    const { page, pageSize, statusId } = normalizeAdminRepairsQuery(input);
+    const where = buildWarrantyRejectionWhere({ ...input, statusId });
+    const [notes, total] = await db.$transaction([
+        db.repairObservation.findMany({
+            where, skip: (page - 1) * pageSize, take: pageSize,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            select: {
+                id: true, repairId: true, content: true, createdAt: true,
+                user: { select: { name: true } }, repair: { select: { ticketNumber: true } },
+            },
+        }),
+        db.repairObservation.count({ where }),
+    ]);
+    return {
+        repairs: [], page, pageSize, total,
+        rejections: notes.map(note => ({
+            id: note.id, repairId: note.repairId, ticket: note.repair.ticketNumber,
+            technician: note.user?.name ?? null, date: note.createdAt,
+            reason: note.content.slice(WARRANTY_REJECTION_PREFIX.length),
+        })),
+    };
+}
+
 export async function getAllRepairsForAdminAction(input: string | AdminRepairsQuery = ""): Promise<AdminRepairsResult> {
     const caller = await getCurrentUser();
     const params = normalizeAdminRepairsQuery(input);

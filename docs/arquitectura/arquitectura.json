@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-04",
-  "commit": "f944da6",
+  "commit": "6e41c9a",
   "resumen": [
     [
       "lenguaje",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "869"
+      "872"
     ],
     [
       "lineas",
-      "88.550"
+      "88.794"
     ],
     [
       "endpoints",
@@ -283,7 +283,7 @@
         "src/components/admin"
       ],
       "color": "azul",
-      "lineas": 19399,
+      "lineas": 19403,
       "nArchivos": 159,
       "rutas": [
         "src/app/admin/",
@@ -465,7 +465,7 @@
         "src/app/layout.tsx"
       ],
       "color": "azul",
-      "lineas": 17215,
+      "lineas": 17252,
       "nArchivos": 123,
       "rutas": [
         "src/components/",
@@ -677,8 +677,8 @@
         "src/lib/repairs/status-sets.ts"
       ],
       "color": "verde",
-      "lineas": 3465,
-      "nArchivos": 41,
+      "lineas": 3530,
+      "nArchivos": 42,
       "rutas": [
         "src/actions/repairs/",
         "src/actions/repair-*.ts",
@@ -1542,8 +1542,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1624,8 +1624,8 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11140,
-      "nArchivos": 191,
+      "lineas": 11158,
+      "nArchivos": 192,
       "rutas": [
         "src/__tests__/",
         "scripts/tests/",

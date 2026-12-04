@@ -9,6 +9,7 @@ import * as upload from "../lib/actions/upload";
 import * as conversion from "../lib/repair-image-conversion";
 import * as finishParts from "../lib/repairs/finish-parts-policy";
 import * as externalPurchases from "../lib/repairs/external-purchases";
+import * as warrantyRejection from "../lib/repairs/warranty-rejection";
 import * as reactivation from "../lib/repairs/reactivation-policy";
 import * as status from "../lib/repairs/status";
 import * as statusSets from "../lib/repairs/status-sets";
@@ -32,6 +33,7 @@ async function loadFinishAction(transaction: () => Promise<void>) {
         ["@/lib/repair-image-conversion", conversion],
         ["@/lib/repairs/finish-parts-policy", finishParts],
         ["@/lib/repairs/external-purchases", externalPurchases],
+        ["@/lib/repairs/warranty-rejection", warrantyRejection],
         ["@/lib/repairs/reactivation-policy", reactivation],
         ["@/lib/repairs/status", status],
         ["@/lib/repairs/status-sets", statusSets],

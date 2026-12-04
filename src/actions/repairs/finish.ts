@@ -13,6 +13,8 @@ import { isReactivatableRepair } from "@/lib/repairs/reactivation-policy";
 import { REPAIR_STATUS } from "@/lib/repairs/status";
 import { VENDOR_REACTIVATABLE_STATUS_IDS } from "@/lib/repairs/status-sets";
 
+import { WARRANTY_REJECTION_PREFIX } from "@/lib/repairs/warranty-rejection";
+
 class FinishValidationError extends Error {}
 
 export async function finishRepairAction(formData: FormData) {
@@ -139,7 +141,7 @@ export async function finishRepairAction(formData: FormData) {
             await tx.repair.update({ where: { id: repairId }, data: dataToUpdate });
             if (rejectWarranty) {
                 await tx.repairObservation.create({ data: {
-                    repairId, userId: actor.id, content: `Garantía rechazada por el técnico. Motivo: ${warrantyReason}`,
+                    repairId, userId: actor.id, content: WARRANTY_REJECTION_PREFIX + warrantyReason,
                 } });
             }
             if (statusId !== REPAIR_STATUS.PAUSED) {

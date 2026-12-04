@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { normalizeAdminRepairStatusId } from "@/lib/admin-repairs-status-filter";
 import { getUserData } from "@/actions/get-user";
 import { getAllRepairsForAdminAction } from "@/lib/actions/repairs";
+import { getWarrantyRejectionsForAdmin } from "@/actions/repairs/admin-list";
 import { getAllBranches } from "@/actions/get-branches";
 import { AdminRepairsTable } from "@/components/repairs/admin-repairs-table";
 import { TechnicianStatsCards } from "@/components/repairs/technician-stats-cards";
@@ -42,17 +43,20 @@ export default async function AdminRepairsPage(
     const statusId = normalizeAdminRepairStatusId(searchParams?.status);
     const warrantyOnly = searchParams?.warranty === "1";
 
+    const rejected = searchParams?.warranty === "rejected";
     const user = await getUserData();
     if (!user || user.role !== "ADMIN") redirect("/");
 
     const [repairsData, branches, statsRes, statuses] = await Promise.all([
-        getAllRepairsForAdminAction({ receivedOnly: searchParams?.ingresos === "1", query, branchId, technician, technicianId, date: repairsDate, page, warrantyOnly, statusId }),
+        rejected
+            ? getWarrantyRejectionsForAdmin({ query, branchId, technician, technicianId, date: rawDate, page, statusId })
+            : getAllRepairsForAdminAction({ receivedOnly: searchParams?.ingresos === "1", query, branchId, technician, technicianId, date: repairsDate, page, warrantyOnly, statusId }),
         getAllBranches(),
-        getTechnicianPerformance({ branchId, date: statsDate, warrantyOnly, query, statusId }),
+        rejected ? null : getTechnicianPerformance({ branchId, date: statsDate, warrantyOnly, query, statusId }),
         db.repairStatus.findMany({ select: { id: true, name: true, color: true }, orderBy: { id: "asc" } })
     ]);
 
-    const initialStats = statsRes.success && statsRes.data ? [...statsRes.data].sort((a, b) => b.seenCount - a.seenCount) : [];
+    const initialStats = statsRes?.success && statsRes.data ? [...statsRes.data].sort((a, b) => b.seenCount - a.seenCount) : [];
 
     return (
         <div className="space-y-6">
@@ -68,15 +72,15 @@ export default async function AdminRepairsPage(
             </div>
 
             {/* Performance Cards */}
-            <TechnicianStatsCards 
+            {!rejected && <TechnicianStatsCards
                 selectedDate={selectedDate}
                 initialData={initialStats}
                 statusName={statuses.find(status => status.id === statusId)?.name}
-            />
+            />}
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Todas las Reparaciones</CardTitle>
+                    <CardTitle>{rejected ? "Garantías rechazadas" : "Todas las Reparaciones"}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <AdminRepairsTable repairsData={repairsData} branches={branches} statuses={statuses} />
