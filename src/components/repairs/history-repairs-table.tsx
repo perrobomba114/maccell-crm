@@ -24,13 +24,16 @@ import { getRepairImageCount } from "./repair-images-action-button";
 import { printRepairReceptionTicket, printRepairTicketSequence } from "@/lib/repair-print-sequence";
 import { removeRepairDetailsParam } from "@/lib/repair-chat/navigation";
 
+import { WarrantyRejectionsList, type WarrantyRejections } from "./warranty-rejections-list";
+
 export interface HistoryRepairsTableProps {
     repairs: RepairData[];
+    rejections?: WarrantyRejections;
     currentPage: number;
     totalPages: number;
 }
 
-export function HistoryRepairsTable({ repairs, currentPage, totalPages }: HistoryRepairsTableProps) {
+export function HistoryRepairsTable({ repairs, rejections, currentPage, totalPages }: HistoryRepairsTableProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -162,7 +165,7 @@ export function HistoryRepairsTable({ repairs, currentPage, totalPages }: Histor
                         />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:min-w-[640px]">
+                    {!rejections && <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:min-w-[640px]">
                         {[
                             { label: "Vista", value: repairs.length, className: "text-blue-500" },
                             { label: "OK", value: summary.finished, className: "text-emerald-500" },
@@ -175,12 +178,31 @@ export function HistoryRepairsTable({ repairs, currentPage, totalPages }: Histor
                                 <div className="mt-1 text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">{item.label}</div>
                             </div>
                         ))}
-                    </div>
+                    </div>}
                 </div>
+                <Button
+                    className="mt-3"
+                    variant={rejections ? "default" : "outline"}
+                    aria-pressed={Boolean(rejections)}
+                    onClick={() => {
+                        const params = new URLSearchParams(searchParams);
+                        if (rejections) params.delete("warranty");
+                        else params.set("warranty", "rejected");
+                        if (searchTerm.trim()) params.set("q", searchTerm.trim());
+                        else params.delete("q");
+                        params.delete("page");
+                        params.delete("repairId");
+                        router.push(`${pathname}?${params}`, { scroll: false });
+                    }}
+                >
+                    Garantías rechazadas
+                </Button>
             </div>
 
             {/* Empty state */}
-            {(!repairs || repairs.length === 0) ? (
+            {rejections ? (
+                <WarrantyRejectionsList rejections={rejections} isPending={isPending} onOpenRepair={handleViewDetails} />
+            ) : (!repairs || repairs.length === 0) ? (
                 <div className="text-center p-12 bg-muted/10">
                     <History className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
                     <h3 className="text-lg font-black text-muted-foreground uppercase tracking-widest italic">

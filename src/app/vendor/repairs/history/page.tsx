@@ -1,4 +1,5 @@
 
+import { getWarrantyRejectionsForVendor } from "@/actions/repairs/admin-list";
 import { getRepairHistoryAction } from "@/lib/actions/repairs";
 import { getUserData } from "@/actions/get-user";
 import { HistoryRepairsTable } from "@/components/repairs/history-repairs-table";
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function RepairHistoryPage({
     searchParams,
 }: {
-    searchParams: Promise<{ q?: string; page?: string }>;
+    searchParams: Promise<{ q?: string; page?: string; warranty?: string }>;
 }) {
     const user = await getUserData();
 
@@ -24,10 +25,17 @@ export default async function RepairHistoryPage({
 
     const resolvedParams = await searchParams;
     const query = resolvedParams.q || "";
-    const currentPage = Math.max(1, parseInt(resolvedParams.page || "1"));
+    const page = Number(resolvedParams.page);
+    const currentPage = Number.isSafeInteger(page) && page > 0 && page <= Math.floor(2147483647 / 20) ? page : 1;
     const pageSize = 20;
 
-    const { repairs, totalPages } = await getRepairHistoryAction(user.branch.id, query, currentPage, pageSize);
+    const rejected = resolvedParams.warranty === "rejected";
+    const result = rejected
+        ? await getWarrantyRejectionsForVendor(query, currentPage)
+        : null;
+    const { repairs, totalPages } = result
+        ? { repairs: [], totalPages: Math.ceil(result.total / result.pageSize) }
+        : await getRepairHistoryAction(user.branch.id, query, currentPage, pageSize);
 
     return (
         <div className="space-y-6 pb-24">
@@ -48,6 +56,7 @@ export default async function RepairHistoryPage({
                 </div>
                 <div className="p-0 sm:p-6">
                     <HistoryRepairsTable
+                        rejections={result?.rejections}
                         repairs={repairs}
                         currentPage={currentPage}
                         totalPages={totalPages}

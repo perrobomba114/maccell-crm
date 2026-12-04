@@ -12,6 +12,16 @@ import { buildWarrantyRejectionWhere, WARRANTY_REJECTION_PREFIX } from "@/lib/re
 export async function getWarrantyRejectionsForAdmin(input: AdminRepairsQuery): Promise<AdminRepairsResult> {
     const caller = await getCurrentUser();
     if (caller?.role !== "ADMIN") throw new Error("No autorizado");
+    return listWarrantyRejections(input);
+}
+
+export async function getWarrantyRejectionsForVendor(query: string, page: number) {
+    const caller = await getCurrentUser();
+    if (caller?.role !== "VENDOR" || !caller.branch?.id) throw new Error("No autorizado");
+    return listWarrantyRejections({ query, page, branchId: caller.branch.id });
+}
+
+async function listWarrantyRejections(input: AdminRepairsQuery) {
     const { page, pageSize, statusId } = normalizeAdminRepairsQuery(input);
     const where = buildWarrantyRejectionWhere({ ...input, statusId });
     const [notes, total] = await db.$transaction([
@@ -83,11 +93,11 @@ export async function getAllRepairsForAdminAction(input: string | AdminRepairsQu
 
 export async function getRepairByIdAction(repairId: string) {
     const caller = await getCurrentUser();
-    if (!caller) return null;
+    if (!caller || (caller.role === "VENDOR" && !caller.branch?.id)) return null;
 
     try {
         const repair = await db.repair.findUnique({
-            where: { id: repairId },
+            where: { id: repairId, ...(caller.role === "VENDOR" && { branchId: caller.branch?.id }) },
             include: {
                 customer: true,
                 branch: true,
