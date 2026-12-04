@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS base
+FROM mirror.gcr.io/library/node:22-bookworm-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl libssl3 tzdata libc6-dev && rm -rf /var/lib/apt/lists/*
 ENV TZ="America/Argentina/Buenos_Aires"
 WORKDIR /app
