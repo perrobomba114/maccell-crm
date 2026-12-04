@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-04",
-  "commit": "90de64d",
+  "commit": "94e2cec",
   "resumen": [
     [
       "lenguaje",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "869"
+      "871"
     ],
     [
       "lineas",
-      "88.552"
+      "88.688"
     ],
     [
       "endpoints",
@@ -1542,8 +1542,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1570,7 +1570,7 @@
         "docs/deployment_easypanel.md"
       ],
       "color": "gris",
-      "lineas": 140,
+      "lineas": 138,
       "nArchivos": 4,
       "rutas": [
         "Dockerfile",
