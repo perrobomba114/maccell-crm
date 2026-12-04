@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { db as prisma } from "@/lib/db";
 
 export async function getProducts(filters?: {
@@ -14,7 +15,7 @@ export async function getProducts(filters?: {
         const { search, categoryId, page = 1, limit = 50, sortColumn = "sku", sortDirection = "desc" } = filters || {};
         const skip = (page - 1) * limit;
 
-        const where: any = {
+        const where: Prisma.ProductWhereInput = {
             deletedAt: null, 
         };
 
@@ -34,6 +35,7 @@ export async function getProducts(filters?: {
 
             const allMatchingProducts = await prisma.product.findMany({
                 where,
+                orderBy: { id: "asc" },
                 select: { id: true }
             });
 
@@ -69,7 +71,7 @@ export async function getProducts(filters?: {
                 }
             });
 
-            const sortedProducts = pagedIds.map(id => products.find(p => p.id === id)).filter(Boolean);
+            const sortedProducts = pagedIds.map(id => products.find(p => p.id === id)).filter(product => product !== undefined);
 
             return { success: true, products: sortedProducts, total, totalPages: Math.ceil(total / limit) };
         }
@@ -78,7 +80,7 @@ export async function getProducts(filters?: {
         const safeSortColumn = allowedSorts.includes(sortColumn) ? sortColumn : "sku";
         const safeSortDirection = sortDirection === "asc" ? "asc" : "desc";
 
-        const orderBy: any[] = [];
+        const orderBy: Prisma.ProductOrderByWithRelationInput[] = [];
 
         orderBy.push({ [safeSortColumn]: safeSortDirection });
 

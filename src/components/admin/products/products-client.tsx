@@ -64,6 +64,8 @@ export function ProductsClient({ initialProducts, categories, branches, totalPag
         handleOffsetChange, handlePrintClick, handlePrintConfirm
     } = useProductsPrinter();
 
+    const visiblePages = Math.min(5, totalPages);
+    const firstPage = Math.max(1, Math.min(currentPage - 2, totalPages - visiblePages + 1));
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     return (
@@ -103,20 +105,15 @@ export function ProductsClient({ initialProducts, categories, branches, totalPag
                                     className={currentPage <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                                 />
                             </PaginationItem>
-                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                let p = i + 1;
-                                if (totalPages > 5) {
-                                    if (currentPage > 3) p = currentPage - 2 + i;
-                                    if (p > totalPages) p = totalPages - (4 - i);
-                                }
-                                if (p > 0 && p <= totalPages) return (
+                            {Array.from({ length: visiblePages }, (_, i) => {
+                                const p = firstPage + i;
+                                return (
                                     <PaginationItem key={p}>
                                         <PaginationLink href={createPageURL(p)} isActive={currentPage === p}>
                                             {p}
                                         </PaginationLink>
                                     </PaginationItem>
                                 );
-                                return null;
                             })}
                             <PaginationItem>
                                 <PaginationNext

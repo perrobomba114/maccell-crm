@@ -105,6 +105,7 @@ export type RepairDetails = {
         }[];
     } | null;
     warrantyRepairs?: {
+        isWarranty?: boolean;
         id: string;
         ticketNumber: string;
         problemDescription: string;

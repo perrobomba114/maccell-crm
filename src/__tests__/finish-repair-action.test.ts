@@ -21,19 +21,21 @@ const bundled = build({
     } }],
 });
 
-async function harness(options: { role?: string; local?: number; external?: number; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
+async function harness(options: { isWarranty?: boolean; role?: string; local?: number; external?: number; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
     const writes: string[] = [];
     const deletedImages: string[] = [];
+    const observations: { content: string; userId: string }[] = [];
+    const updates: { isWarranty?: boolean }[] = [];
     const lockConditions: unknown[] = [];
     const db = {
         repair: {
-            findUnique: async () => ({ id: "repair", assignedUserId: "tech", statusId: 3, parts: [], deviceImages: [], ticketNumber: "TEST", userId: null }),
+            findUnique: async () => ({ id: "repair", assignedUserId: "tech", statusId: 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: null }),
             updateMany: async (query: { where: unknown }) => { lockConditions.push(query.where); return { count: options.lock ?? 1 }; },
-            update: async () => { writes.push("repair"); },
+            update: async ({ data }: { data: { isWarranty?: boolean } }) => { updates.push(data); writes.push("repair"); },
         },
         repairPart: { count: async () => options.local ?? 0 },
         repairExternalPurchase: { count: async () => options.external ?? 0 },
-        repairObservation: { create: async () => { writes.push("decision"); } },
+        repairObservation: { create: async ({ data }: { data: { content: string; userId: string } }) => { observations.push(data); writes.push("decision"); } },
         user: { findUnique: async () => null },
         repairStatus: { findUnique: async () => null },
         $transaction: async (run: (tx: unknown) => Promise<void>) => run(db),
@@ -43,13 +45,13 @@ async function harness(options: { role?: string; local?: number; external?: numb
         db, actor: { id: "tech", role: options.role ?? "TECHNICIAN" },
         uploadError: options.uploadError, uploadedImages: options.uploadedImages ?? [], deletedImages,
     });
-    const submit = async (partsRequired?: string) => {
+    const submit = async (partsRequired?: string, fields: Record<string, string> = {}) => {
         const form = new FormData();
-        for (const [key, value] of Object.entries({ repairId: "repair", technicianId: "tech", statusId: "5", diagnosis: "Informe de prueba" })) form.set(key, value);
+        for (const [key, value] of Object.entries({ repairId: "repair", technicianId: "tech", statusId: "5", diagnosis: "Informe de prueba", ...fields })) form.set(key, value);
         if (partsRequired !== undefined) form.set("partsRequired", partsRequired);
         return testModule.exports.finishRepairAction(form);
     };
-    return { submit, writes, deletedImages, lockConditions };
+    return { submit, observations, updates, writes, deletedImages, lockConditions };
 }
 
 test("finish rejects a forged technician role before changing the repair", async () => {
@@ -108,4 +110,20 @@ test("finish keeps uploaded evidence after a successful commit", async () => {
     const h = await harness({ uploadedImages: ["/api/uploads/repairs/images/TEST_0.jpg"] });
     assert.equal((await h.submit("false")).success, true);
     assert.deepEqual(h.deletedImages, []);
+});
+
+test("el técnico puede rechazar la cobertura y dejar el motivo en el historial", async () => {
+    const h = await harness({ isWarranty: true });
+    const result = await h.submit("false", { rejectWarranty: "true", warrantyReason: "Golpe posterior en el conector" });
+    assert.equal(result.success, true);
+    assert.equal(h.updates[0].isWarranty, false);
+    assert.ok(h.observations.some(note => note.userId === "tech" && note.content.includes("Golpe posterior en el conector")));
+});
+
+test("el rechazo exige garantía vigente, motivo y cierre sin pausa", async () => {
+    for (const [isWarranty, reason, status] of [[false, "Golpe", "5"], [true, "  ", "5"], [true, "Golpe", "4"]] as const) {
+        const h = await harness({ isWarranty });
+        assert.equal((await h.submit("false", { rejectWarranty: "true", warrantyReason: reason, statusId: status })).success, false);
+        assert.deepEqual(h.writes, []);
+    }
 });

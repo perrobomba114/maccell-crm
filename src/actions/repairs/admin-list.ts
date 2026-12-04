@@ -86,6 +86,7 @@ export async function getRepairByIdAction(repairId: string) {
                 warrantyRepairs: {
                     orderBy: { createdAt: "desc" },
                     select: {
+                        isWarranty: true,
                         id: true,
                         ticketNumber: true,
                         problemDescription: true,

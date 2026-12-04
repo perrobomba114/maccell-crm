@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -34,6 +34,7 @@ import type { RepairAccessType } from "@/lib/repairs/intake";
 import { AddPartDialog } from "./add-part-dialog";
 import { getFinishRepairParts } from "@/actions/repairs/finish-parts";
 import { validateFinishParts } from "@/lib/repairs/finish-parts-policy";
+import { REPAIR_STATUS } from "@/lib/repairs/status";
 import { materializeRepairImageFiles } from "@/lib/repairs/client-image-files";
 
 type FinishRepairPart = {
@@ -52,6 +53,7 @@ type FinishRepair = {
     customer?: {
         name?: string | null;
     } | null;
+    isWarranty?: boolean;
     isWet?: boolean | null;
     accessType?: RepairAccessType | null;
     accessCredential?: string | null;
@@ -83,6 +85,10 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const [enhanceError, setEnhanceError] = useState<string | null>(null);
     const [statusId, setStatusId] = useState<string>("");
     const [diagnosis, setDiagnosis] = useState("");
+    const warrantyInputId = useId();
+    const [rejectWarranty, setRejectWarranty] = useState(false);
+    const [warrantyReason, setWarrantyReason] = useState("");
+    const canRejectWarranty = repair.isWarranty && !!statusId && Number(statusId) !== REPAIR_STATUS.PAUSED;
     const [isWet, setIsWet] = useState<boolean>(!!repair.isWet);
     const [hasSimCard, setHasSimCard] = useState<boolean>(!!repair.hasSimCard);
     const [hasMemoryCard, setHasMemoryCard] = useState<boolean>(!!repair.hasMemoryCard);
@@ -99,6 +105,8 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     useEffect(() => {
         if (isOpen) {
             setPartsRequired(true);
+            setRejectWarranty(false);
+            setWarrantyReason("");
         } else {
             setNewImages([]);
         }
@@ -192,6 +200,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
         if (!statusId) return toast.error("Selecciona un estado de cierre.");
         if (!diagnosis.trim()) return toast.error("El informe técnico es obligatorio.");
 
+        if (canRejectWarranty && rejectWarranty && !warrantyReason.trim()) return toast.error("Indicá por qué la falla queda fuera de garantía.");
         if (!partsState) return toast.error("No se pudieron verificar los repuestos. Reintentá la carga.");
         const partsValidation = validateFinishParts(Number(statusId), String(partsRequired),
             assignedParts.filter(part => statusId !== "6" && !partsToReturn.has(part.id)).length + partsState.externalPurchases.length);
@@ -210,6 +219,10 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
             formData.append("technicianId", currentUserId);
             formData.append("statusId", statusId);
             formData.append("diagnosis", diagnosis);
+            if (canRejectWarranty && rejectWarranty) {
+                formData.set("rejectWarranty", "true");
+                formData.set("warrantyReason", warrantyReason.trim());
+            }
             formData.append("partsRequired", String(partsRequired));
             formData.append("isWet", isWet.toString());
             formData.append("hasSimCard", hasSimCard.toString());
@@ -343,6 +356,21 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                 })}
                             </div>
                         </div>
+
+                        {canRejectWarranty && (
+                            <div className="space-y-3 rounded-xl border border-amber-500/40 p-3">
+                                <label htmlFor={warrantyInputId} className="flex items-center gap-2 text-sm font-semibold">
+                                    <input id={warrantyInputId} type="checkbox" checked={rejectWarranty} onChange={event => setRejectWarranty(event.target.checked)} />
+                                    Esto no es garantía
+                                </label>
+                                {rejectWarranty && (
+                                    <label htmlFor={`${warrantyInputId}-reason`} className="block space-y-2 text-sm">
+                                        <span>¿Por qué la falla queda fuera de la garantía del trabajo anterior?</span>
+                                        <Textarea id={`${warrantyInputId}-reason`} required value={warrantyReason} onChange={event => setWarrantyReason(event.target.value)} />
+                                    </label>
+                                )}
+                            </div>
+                        )}
 
                         {/* 2. Dual Column Layout: Left (Intake + Seller Report) / Right (Technical Report + Controls) */}
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">

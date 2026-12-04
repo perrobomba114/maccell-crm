@@ -3,6 +3,7 @@ import { getOriginalRepairTechnicianName } from "@/lib/repair-warranty-info";
 import { cn } from "@/lib/utils";
 
 type WarrantyRepairLink = {
+    isWarranty?: boolean;
     id?: string;
     ticketNumber: string;
     problemDescription: string;
@@ -29,11 +30,13 @@ export function RepairWarrantyInfo({
     onOpenRepair,
 }: RepairWarrantyInfoProps) {
     const warrantyRepair = warrantyRepairs?.[0] ?? null;
-    const linkedRepair = isWarranty ? originalRepair : warrantyRepair;
+    const linkedRepair = originalRepair ?? warrantyRepair;
+    let linkLabel = warrantyRepair?.isWarranty === false ? "Reingreso fuera de garantía" : "Garantía vinculada";
+    if (originalRepair) linkLabel = isWarranty ? "Reingreso por garantía" : "Trabajo original vinculado";
     if (!linkedRepair) return null;
 
     const canOpenLinkedRepair = Boolean(linkedRepair.id && onOpenRepair);
-    const originalTechnician = isWarranty ? getOriginalRepairTechnicianName(originalRepair) : null;
+    const originalTechnician = originalRepair ? getOriginalRepairTechnicianName(originalRepair) : null;
     const openLinkedRepair = () => {
         if (linkedRepair.id) onOpenRepair?.(linkedRepair.id);
     };
@@ -67,14 +70,14 @@ export function RepairWarrantyInfo({
                     <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex min-w-0 items-center justify-between gap-2">
                             <p className="truncate text-[10px] font-black uppercase tracking-[0.18em] text-amber-300">
-                                {isWarranty ? "Reingreso por garantía" : "Garantía vinculada"}
+                                {linkLabel}
                             </p>
                             <span className="shrink-0 font-mono text-xs font-black text-white px-2 py-0.5 bg-black/40 border border-amber-500/40 rounded-md">
                                 {linkedRepair.ticketNumber}
                             </span>
                         </div>
 
-                        {isWarranty && (
+                        {originalRepair && (
                             <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-slate-300">
                                 <Wrench className="size-3 shrink-0 text-amber-400" />
                                 <span className="shrink-0 text-slate-400">Técnico original:</span>

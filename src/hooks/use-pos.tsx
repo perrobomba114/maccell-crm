@@ -435,20 +435,25 @@ export function usePos(vendorId: string, branchId: string, branchData: PosBranch
     }, [isTransferModalOpen, branchId]);
 
     useEffect(() => {
+        if (!isTransferModalOpen || transferSearchQuery.trim().length < 2) {
+            setTransferProducts([]);
+            setIsSearchingTransfer(false);
+            return;
+        }
+        let active = true;
         const timer = setTimeout(async () => {
-            if (transferSearchQuery.trim().length < 2) return setTransferProducts([]);
             setIsSearchingTransfer(true);
             try {
                 const results = await searchProductsForPos(transferSearchQuery, branchId);
-                setTransferProducts(results);
+                if (active) setTransferProducts(results);
             } catch {
-                // silent — transfer search errors are non-critical
+                if (active) toast.error("Error al buscar productos para transferir.");
             } finally {
-                setIsSearchingTransfer(false);
+                if (active) setIsSearchingTransfer(false);
             }
         }, 300);
-        return () => clearTimeout(timer);
-    }, [transferSearchQuery, branchId]);
+        return () => { active = false; clearTimeout(timer); };
+    }, [transferSearchQuery, branchId, isTransferModalOpen]);
 
     const handleCreateTransfer = async () => {
         try {
@@ -456,6 +461,13 @@ export function usePos(vendorId: string, branchId: string, branchData: PosBranch
             if (!selectedTransferProduct || !targetBranchId || isNaN(qty) || qty <= 0) return toast.error("Datos incompletos");
             const res = await createStockTransfer({ sourceBranchId: branchId, targetBranchId, productId: selectedTransferProduct.id, quantity: qty, notes: transferNotes, userId: vendorId });
             if (res.success) {
+                setSelectedTransferProduct(null);
+                setTargetBranchId("");
+                setTransferQty("");
+                setTransferNotes("");
+                setTransferSearchQuery("");
+                setTransferProducts([]);
+                setTransferTab("NEW");
                 toast.success("Transferencia enviada");
                 setIsTransferModalOpen(false);
             } else {

@@ -47,6 +47,7 @@ export async function finishRepairAction(formData: FormData) {
             select: {
                 id: true,
                 ticketNumber: true,
+                isWarranty: true,
                 assignedUserId: true,
                 userId: true,
                 statusId: true,
@@ -77,6 +78,13 @@ export async function finishRepairAction(formData: FormData) {
             return { success: false, error: "Estado final inválido" };
         }
 
+        const rejectWarranty = formData.get("rejectWarranty") === "true";
+        const reason = formData.get("warrantyReason");
+        const warrantyReason = typeof reason === "string" ? reason.trim() : "";
+        if (rejectWarranty && (!repair.isWarranty || statusId === REPAIR_STATUS.PAUSED || !warrantyReason)) {
+            return { success: false, error: "Para rechazar la garantía, cerrá un ticket en garantía e indicá el motivo." };
+        }
+
         const currentImages = repair.deviceImages || [];
         newImages = await saveRepairImages(formData, repair.ticketNumber, currentImages.length);
 
@@ -84,6 +92,7 @@ export async function finishRepairAction(formData: FormData) {
         const dataToUpdate: Prisma.RepairUpdateInput = {
             status: { connect: { id: statusId } },
             diagnosis: diagnosis,
+            ...(rejectWarranty && { isWarranty: false }),
             deviceImages: [...currentImages, ...newImages].filter(img => img && img.length > 5 && img.includes('/') && !img.includes('undefined') && !img.includes('null')),
             statusHistory: {
                 create: {
@@ -116,6 +125,7 @@ export async function finishRepairAction(formData: FormData) {
         await db.$transaction(async tx => {
             const locked = await tx.repair.updateMany({
                 where: { id: repairId, assignedUserId: actor.id, statusId: repair.statusId, deviceImages: { equals: currentImages },
+                    ...(rejectWarranty && { isWarranty: true }),
                     AND: { statusId: { in: EXTERNAL_PURCHASE_EDITABLE_STATUSES } } },
                 data: { updatedAt: new Date() },
             });
@@ -127,6 +137,11 @@ export async function finishRepairAction(formData: FormData) {
             const partsError = validateFinishParts(statusId, formData.get("partsRequired"), (statusId === REPAIR_STATUS.NO_REPAIR ? 0 : localCount) + externalCount);
             if (partsError) throw new FinishValidationError(partsError);
             await tx.repair.update({ where: { id: repairId }, data: dataToUpdate });
+            if (rejectWarranty) {
+                await tx.repairObservation.create({ data: {
+                    repairId, userId: actor.id, content: `Garantía rechazada por el técnico. Motivo: ${warrantyReason}`,
+                } });
+            }
             if (statusId !== REPAIR_STATUS.PAUSED) {
                 await tx.repairObservation.create({ data: {
                     repairId, userId: actor.id,

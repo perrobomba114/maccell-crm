@@ -81,7 +81,7 @@ export async function getTechnicianStats(technicianId: string) {
                 select: {
                     id: true,
                     promisedAt: true,
-                    warrantyRepairs: { select: { id: true } }
+                    warrantyRepairs: { where: { isWarranty: true }, select: { id: true } }
                 }
             })
             : [];

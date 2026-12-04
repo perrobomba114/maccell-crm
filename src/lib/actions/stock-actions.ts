@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { createNotificationAction } from "./notification-creation";
@@ -22,7 +23,7 @@ export async function getBranchProducts(
         const skip = (page - 1) * limit;
 
         // Build where clause
-        const where: any = {
+        const where: Prisma.ProductStockWhereInput = {
             branchId,
             product: {
                 deletedAt: null,
@@ -38,7 +39,7 @@ export async function getBranchProducts(
         };
 
         // Determine orderBy
-        let orderBy: any = {};
+        let orderBy: Prisma.ProductStockOrderByWithRelationInput;
         if (sortField === "quantity") {
             orderBy = { quantity: sortOrder };
         } else if (sortField === "sku") {
@@ -67,7 +68,7 @@ export async function getBranchProducts(
                     }
                 }
             },
-            orderBy,
+            orderBy: [orderBy, { id: "asc" }],
             skip,
             take: limit
         });

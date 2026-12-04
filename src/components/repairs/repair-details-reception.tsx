@@ -20,6 +20,7 @@ interface RepairDetailsReceptionProps {
         }[];
     } | null;
     warrantyRepairs?: {
+        isWarranty?: boolean;
         id: string;
         ticketNumber: string;
         problemDescription: string;
@@ -39,7 +40,7 @@ export function RepairDetailsReception({
     onOpenRepair,
     fillHeight = false,
 }: RepairDetailsReceptionProps) {
-    const hasWarrantyInformation = Boolean(isWarranty ? originalRepair : warrantyRepairs?.[0]);
+    const hasWarrantyInformation = Boolean(originalRepair || warrantyRepairs?.[0]);
 
     return (
         <div className={cn("space-y-3", fillHeight && "h-full")}>

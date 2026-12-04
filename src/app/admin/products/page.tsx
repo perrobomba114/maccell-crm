@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getProducts } from "@/actions/products";
 import { getCategories } from "@/actions/categories";
@@ -12,10 +13,11 @@ export default async function ProductsPage({
     searchParams: Promise<{ page?: string; search?: string; category?: string; sort?: string; order?: string }>;
 }) {
     const { page: pageStr, search: searchStr, category: categoryStr, sort: sortStr, order: orderStr } = await searchParams;
-    const page = Number(pageStr) || 1;
+    const limit = 25;
+    const requestedPage = Number(pageStr);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && (requestedPage - 1) * limit <= 2 ** 31 - 1 ? requestedPage : 1;
     const search = searchStr || "";
     const categoryId = categoryStr || "all";
-    const limit = 25;
 
     // Determine Sort
     const sortColumn = sortStr || "sku";
@@ -30,6 +32,15 @@ export default async function ProductsPage({
         sortColumn,
         sortDirection
     });
+
+    if (totalPages !== undefined && page > Math.max(1, totalPages)) {
+        const params = new URLSearchParams({ page: String(Math.max(1, totalPages)) });
+        if (search) params.set("search", search);
+        if (categoryStr) params.set("category", categoryStr);
+        if (sortStr) params.set("sort", sortStr);
+        if (orderStr) params.set("order", orderStr);
+        redirect(`/admin/products?${params}`);
+    }
 
     // Fetch options
     const { categories } = await getCategories();
@@ -64,7 +75,7 @@ export default async function ProductsPage({
 
             <Suspense fallback={<div>Cargando productos...</div>}>
                 <ProductsClient
-                    initialProducts={(products as any) || []}
+                    initialProducts={products ?? []}
                     categories={categories || []}
                     branches={branches || []}
                     totalPages={totalPages || 1}
