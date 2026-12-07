@@ -91,13 +91,13 @@ def vg():
     book.close()
 
 
-def refresh(provider, source, config):
+def refresh(provider, source, config, categories=('modulos', 'baterias')):
     rows = list(source())
     conn = pg8000.dbapi.connect(**config, timeout=20)
     try:
         cur = conn.cursor()
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ('catalogo:' + provider,))
-        for category in ('modulos', 'baterias'):
+        for category in categories:
             cur.execute('SELECT count(*) FROM catalogo_proveedores.ofertas WHERE proveedor=%s AND categoria=%s', (provider, category))
             previous = cur.fetchone()[0]
             if sum(r[1] == category for r in rows) < max(1, previous * 0.6):
