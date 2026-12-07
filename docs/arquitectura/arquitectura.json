@@ -1,11 +1,11 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-07",
-  "commit": "6fa085c",
+  "commit": "c8250a5",
   "resumen": [
     [
       "lenguaje",
-      "TypeScript 90% · Python 6% · JavaScript 1%"
+      "TypeScript 89% · Python 6% · JavaScript 1%"
     ],
     [
       "base",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "878"
+      "890"
     ],
     [
       "lineas",
-      "89.057"
+      "89.923"
     ],
     [
       "endpoints",
@@ -25,7 +25,7 @@
     ],
     [
       "variables de entorno",
-      "54"
+      "56"
     ],
     [
       "framework",
@@ -1543,8 +1543,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1704,14 +1704,44 @@
       "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
       "detalle": [],
       "archivos": [
+        "infra/openbot-repairs/seguimiento_pantallas.py",
+        "infra/openbot-repairs/supervisar_avisos.py",
         "infra/openbot-repairs/listen.py",
-        "infra/openbot-repairs/compose.yaml"
+        "infra/openbot-repairs/avisos.py",
+        "infra/openbot-repairs/incremental.py",
+        "infra/openbot-repairs/crm_read.py",
+        "infra/openbot-repairs/compose.yaml",
+        "infra/openbot-repairs/eventos_taller.py"
       ],
       "color": "gris",
-      "lineas": 120,
-      "nArchivos": 2,
+      "lineas": 618,
+      "nArchivos": 10,
       "rutas": [
         "infra/openbot-repairs/"
+      ],
+      "auto": true,
+      "revisar": true
+    },
+    {
+      "id": "auto-infra-catalogo-proveedores",
+      "nombre": "catalogo-proveedores",
+      "capa": "infra",
+      "x": 1308,
+      "w": 190,
+      "sub": "infra/catalogo-proveedores",
+      "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
+      "detalle": [],
+      "archivos": [
+        "infra/catalogo-proveedores/imponik.py",
+        "infra/catalogo-proveedores/catalogo.py",
+        "infra/catalogo-proveedores/compose.yaml",
+        "infra/catalogo-proveedores/catalogo.sql"
+      ],
+      "color": "gris",
+      "lineas": 346,
+      "nArchivos": 6,
+      "rutas": [
+        "infra/catalogo-proveedores/"
       ],
       "auto": true,
       "revisar": true
@@ -2781,6 +2811,8 @@
       "OPENBOT_REPAIR_DIR",
       "OPENBOT_REPAIR_EVENTS_TOKEN",
       "OPENBOT_REPAIR_EVENTS_URL",
+      "OPENBOT_REPAIR_WEBHOOK_SECRET_FILE",
+      "OPENBOT_REPAIR_WEBHOOK_URL",
       "OPENROUTER_API_KEY",
       "OPENROUTER_MODEL",
       "OPENROUTER_VISION_MODEL",

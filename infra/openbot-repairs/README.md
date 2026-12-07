@@ -13,3 +13,25 @@ En Dokploy, el receptor de OpenBot usa el directorio persistente de la bandeja (
 La tabla local `events` conserva ID, fecha UTC, tipo y JSON de datos. `progress.last_poll` conserva su nombre por compatibilidad y ahora indica la última señal recibida; `reconciled` marca la última recuperación al conectar.
 
 El servicio Compose independiente usa `compose.yaml` y monta `listen.py` como archivo administrado de Dokploy (`../files/listen.py`). Solo comparte el subdirectorio de reparaciones del volumen de OpenBot, con el UID y GID de la bandeja.
+
+### Detector de tomas y WhatsApp
+
+El detector de Reparaciones MACCELL usa `incremental.process` al recibir cambios en la bandeja local. El cursor es el rowid de inserción en `events` (bandeja append-only). Se confirma en la misma transacción SQLite que la clasificación. En un reemplazo de bandeja revisar el cursor antes de continuar. El publicador usa su propia clave HMAC del webhook de la rutina de GERENTE; la credencial de lectura del CRM cumple otra función.
+
+La rutina utiliza `/data/OpenBot/Shared/Data/maccell-avisos-tecnicos/avisos.py`. `preparar` y `guardar` comparten el texto final por ticket. `reservar` y `confirmar` registran cada envío por ID de historial y destinatario. Una reserva interrumpida devuelve `conciliar`. El operador o la rutina debe verificar el historial del chat antes de decidir si corresponde confirmar o reintentar. Los comprobantes pertenecen a WhatsApp; el HTTP 200 del webhook solo acredita recepción en OpenBot.
+
+Dokploy ejecuta `supervisar_avisos.py` cada dos minutos dentro de OpenBot. Si el detector perdió su bloqueo, lo inicia de nuevo. El supervisor concilia los movimientos remitidos con los dos comprobantes individuales. Una entrega incompleta puede volver a activar la rutina después de doce minutos si la búsqueda ya no tiene una reserva vigente. El ID técnico del reintento cambia y el ID del movimiento utilizado para deduplicar cada WhatsApp se conserva. La demora entre recuperaciones aumenta hasta seis horas. Antes de reactivar se verifica que la toma siga vigente. La tarea no consulta periódicamente el catálogo de repuestos.
+
+### Restauración del detector y la rutina
+
+En el directorio persistente del agente Reparaciones MACCELL instalar `seguimiento_pantallas.py`, `eventos_taller.py`, `incremental.py`, `crm_read.py` y `supervisar_avisos.py`. Instalar `avisos.py` junto a su base compartida. Conservar las bases SQLite, el cursor, las reservas de búsqueda y los comprobantes al actualizar. El lector requiere el driver pg8000 y la credencial de solo lectura de la bóveda del agente. El detector necesita la URL privada de la rutina en `OPENBOT_REPAIR_WEBHOOK_URL` o en `.firma-repuestos/url`, y la clave actual en `.firma-repuestos/firma` o en el archivo indicado por `OPENBOT_REPAIR_WEBHOOK_SECRET_FILE`.
+
+En una instalación nueva, tomar el máximo rowid actual de la bandeja como punto de activación, crear `detecciones(id TEXT PRIMARY KEY, estado TEXT, datos TEXT)` en `seguimiento_pantallas.sqlite3` e invocar `incremental.initialize` con esa conexión y ese rowid. Una restauración utiliza el cursor que ya está persistido. Configurar en el servicio OpenBot la tarea `*/2 * * * *` que ejecuta el supervisor desde el directorio del agente.
+
+### Instrucción para la rutina de GERENTE
+
+Al recibir un webhook firmado de toma nueva de pantalla, usar el ticket y el ID de historial. Ejecutar `preparar` con el ticket. Reutilizar el resumen si está listo y respetar la reserva si otra ejecución lo prepara. Cuando corresponda buscar, comprobar Módulo de prueba, consultar el stock propio de Repuestos MACCELL en vivo y obtener las opciones externas en una sola consulta por ticket a `catalogo_proveedores.ofertas`. Buscar por modelo o código completo y distinguir variantes. Usar Mobile Rep y VG; considerar Imponik como respaldo si las cuatro primeras fuentes carecen de un módulo útil. Leer la batería cuando esté solicitada. El catálogo se actualiza desde MACCELL.
+
+Para Imponik, usar el primer precio de `precios_ars`, las unidades de `original->>'cantidad'` y las especificaciones de `original->'ficha'`. Omitir agotados, indicar «consultar stock» cuando corresponda y pedir confirmación para listas con más de 36 horas. Guardar un texto breve por ticket con el modelo, dónde se consigue y el precio, incluyendo la variante si cambia la decisión.
+
+Para cada contacto configurado de Brayan y Brian, ejecutar `reservar` con historial, destinatario y ticket. Enviar únicamente si se obtuvo la reserva para ese envío y ejecutar `confirmar` con el comprobante real de WhatsApp. Una entrega ambigua requiere conciliar el chat antes de reintentar. Esta rutina solo procesa tomas nuevas; el ingreso, la asignación y la entrega conservan sus avisos correspondientes.

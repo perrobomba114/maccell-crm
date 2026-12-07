@@ -1,0 +1,24 @@
+services:
+  importador:
+    image: python:3.12-slim
+    restart: unless-stopped
+    command: ["sleep", "infinity"]
+    volumes:
+      - catalogo:/catalogo
+    networks:
+      - dokploy-network
+      - navegador
+  navegador:
+    image: selenium/standalone-chromium:latest
+    restart: unless-stopped
+    shm_size: 1gb
+    mem_limit: 1500m
+    cpus: 1.0
+    networks:
+      - navegador
+networks:
+  dokploy-network:
+    external: true
+  navegador:
+volumes:
+  catalogo:
