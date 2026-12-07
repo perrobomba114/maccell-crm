@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { repairEvents } from "@/lib/openbot/repair-events";
+import { eventPage } from "@/lib/openbot/repair-events";
 import { openRepairStream } from "@/lib/openbot/repair-stream";
 
 export const dynamic = "force-dynamic";
@@ -43,8 +43,6 @@ export async function GET(request: Request) {
         return json({ error: "Fecha UTC o cursor inválido" }, 400);
     }
 
-    const rows = await repairEvents(afterId
-        ? { OR: [{ createdAt: { gt: date } }, { createdAt: date, id: { gt: afterId } }] }
-        : { createdAt: { gte: date } }, pageSize + 1);
+    const rows = await eventPage(date, afterId, pageSize + 1);
     return json({ events: rows.slice(0, pageSize), hasMore: rows.length > pageSize });
 }

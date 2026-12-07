@@ -1,5 +1,5 @@
 import pg from "pg";
-import { repairEvents } from "./repair-events";
+import { repairEvents, takenEvents, takenSuffix } from "./repair-events";
 
 export async function openRepairStream(signal: AbortSignal) {
     const client = new pg.Client({
@@ -36,7 +36,9 @@ export async function openRepairStream(signal: AbortSignal) {
         if (++pending > 256) return close(); // Reconnect and replay from durable history.
         delivery = delivery.then(async () => {
             if (closed) return;
-            const [event] = await repairEvents({ id: payload }, 1);
+            const [event] = payload.endsWith(takenSuffix)
+                ? await takenEvents({ id: payload.slice(0, -takenSuffix.length) }, 1)
+                : await repairEvents({ id: payload }, 1);
             if (event) send(`data: ${JSON.stringify(event)}\n\n`);
         }).catch(close).finally(() => { pending--; });
     });

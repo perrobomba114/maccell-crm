@@ -774,6 +774,7 @@ model cerebro_daily_tokens {
 }
 
 model RepairStatusHistory {
+  openbotTaken Boolean @default(false)
   selfAssigned Boolean       @default(false)
   id           String        @id @default(cuid())
   repairId     String
