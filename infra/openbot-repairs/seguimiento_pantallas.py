@@ -56,9 +56,11 @@ def clasificar(fila):
 
 
 def procesar():
+    from proveedor_faltante import process as process_suppliers
     from incremental import process
     try:
         process(BANDEJA, BASE / "seguimiento_pantallas.sqlite3", clasificar, DESTINATARIOS)
+        process_suppliers(BANDEJA, BASE / "seguimiento_pantallas.sqlite3")
     except (ValueError, subprocess.SubprocessError, sqlite3.OperationalError) as exc:
         print("Lectura pendiente:", type(exc).__name__, file=sys.stderr, flush=True)
 

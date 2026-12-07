@@ -1,5 +1,6 @@
 import pg from "pg";
-import { repairEvents, takenEvents, takenSuffix } from "./repair-events";
+import { supplierReminderPrefix } from "@/lib/repairs/module-supplier";
+import { supplierEvents, repairEvents, takenEvents, takenSuffix } from "./repair-events";
 
 export async function openRepairStream(signal: AbortSignal) {
     const client = new pg.Client({
@@ -38,6 +39,7 @@ export async function openRepairStream(signal: AbortSignal) {
             if (closed) return;
             const [event] = payload.endsWith(takenSuffix)
                 ? await takenEvents({ id: payload.slice(0, -takenSuffix.length) }, 1)
+                : payload.startsWith(supplierReminderPrefix) ? await supplierEvents({ id: payload }, 1)
                 : await repairEvents({ id: payload }, 1);
             if (event) send(`data: ${JSON.stringify(event)}\n\n`);
         }).catch(close).finally(() => { pending--; });

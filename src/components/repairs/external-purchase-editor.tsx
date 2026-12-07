@@ -10,26 +10,28 @@ import { formatInTimeZone } from "date-fns-tz";
 import { TIMEZONE } from "@/lib/date-utils";
 import { toast } from "sonner";
 
-export function ExternalPurchaseEditor({ purchases, onChange, onEditingChange, disabled = false }: {
+export function ExternalPurchaseEditor({ purchases, onChange, onEditingChange, initialModule, disabled = false }: {
     purchases: ExternalPurchaseInput[];
     onChange: (purchases: ExternalPurchaseInput[]) => void;
     disabled?: boolean;
+    initialModule?: string;
     onEditingChange: (editing: boolean) => void;
 }) {
     const id = useId();
-    const [open, setOpen] = useState(false);
-    const [description, setDescription] = useState("");
+    const [open, setOpen] = useState(Boolean(initialModule));
+    const [description, setDescription] = useState(initialModule || "");
     const [supplier, setSupplier] = useState("");
+    const [otherSupplier, setOtherSupplier] = useState("");
     const [quantity, setQuantity] = useState("1");
     const [unitCost, setUnitCost] = useState("");
     const [receipt, setReceipt] = useState("");
     const [purchasedAt, setPurchasedAt] = useState(() => formatInTimeZone(new Date(), TIMEZONE, "yyyy-MM-dd"));
 
     function addPurchase() {
-        const parsed = externalPurchaseSchema.safeParse({ requestId: crypto.randomUUID(), description, supplier, quantity: Number(quantity), unitCost, purchasedAt, receipt });
+        const parsed = externalPurchaseSchema.safeParse({ requestId: crypto.randomUUID(), description, supplier: supplier === "OTROS" ? otherSupplier : supplier, quantity: Number(quantity), unitCost, purchasedAt, receipt });
         if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
         onChange([...purchases, parsed.data]);
-        setDescription(""); setUnitCost(""); setQuantity("1"); setReceipt(""); setOpen(false); onEditingChange(false);
+        setDescription(""); setSupplier(""); setOtherSupplier(""); setUnitCost(""); setQuantity("1"); setReceipt(""); setOpen(false); onEditingChange(false);
     }
 
     return <fieldset disabled={disabled} className="space-y-3 border-t pt-3">
@@ -43,7 +45,18 @@ export function ExternalPurchaseEditor({ purchases, onChange, onEditingChange, d
         </div>)}
         {open ? <div className="space-y-3 rounded-lg border p-3">
             <div className="space-y-1"><Label htmlFor={`${id}-part`}>Repuesto comprado</Label><Input id={`${id}-part`} value={description} onChange={e => setDescription(e.target.value)} maxLength={200} placeholder="Ej. Módulo Motorola G9 Play" /></div>
-            <div className="space-y-1"><Label htmlFor={`${id}-supplier`}>Proveedor</Label><Input id={`${id}-supplier`} value={supplier} onChange={e => setSupplier(e.target.value)} maxLength={160} placeholder="Nombre del proveedor" /></div>
+            <div className="space-y-1">
+                <Label htmlFor={`${id}-supplier`}>Proveedor</Label>
+                <select id={`${id}-supplier`} value={supplier} onChange={e => setSupplier(e.target.value)}
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="">Seleccioná el proveedor</option>
+                    {["Mobil Rep", "VG", "Imponik", "OTROS"].map(name => <option key={name} value={name}>{name}</option>)}
+                </select>
+            </div>
+            {supplier === "OTROS" && <div className="space-y-1">
+                <Label htmlFor={`${id}-other-supplier`}>Nombre del proveedor</Label>
+                <Input id={`${id}-other-supplier`} value={otherSupplier} onChange={e => setOtherSupplier(e.target.value)} maxLength={160} />
+            </div>}
             <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1"><Label htmlFor={`${id}-qty`}>Cantidad</Label><Input id={`${id}-qty`} type="number" min="1" max="1000" step="1" value={quantity} onChange={e => setQuantity(e.target.value)} /></div>
                 <div className="space-y-1"><Label htmlFor={`${id}-cost`}>Costo unitario (ARS)</Label><Input id={`${id}-cost`} inputMode="decimal" value={unitCost} onChange={e => setUnitCost(e.target.value)} placeholder="Ej. 25000,50" /></div>

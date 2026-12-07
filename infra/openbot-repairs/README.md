@@ -37,3 +37,7 @@ Para Imponik, usar el primer precio de `precios_ars`, las unidades de `original-
 Para cada contacto configurado de Brayan y Brian, ejecutar `reservar` con historial, destinatario y ticket. Enviar únicamente si se obtuvo la reserva para ese envío y ejecutar `confirmar` con el comprobante real de WhatsApp. Una entrega ambigua requiere conciliar el chat antes de reintentar. Esta rutina solo procesa tomas nuevas; el ingreso, la asignación y la entrega conservan sus avisos correspondientes.
 
 Para «Módulo de prueba», buscar en la descripción aunque falte la marca. Indicar primero la caja y las ubicaciones de la pieza, con sus observaciones si las tiene (campos de `original`: `caja`, `ubicacion`, `observaciones`). La ausencia de observaciones deja el funcionamiento sin confirmar. Las ubicaciones son para prueba y se distinguen del stock de venta. La planilla se lee durante la importación diaria.
+
+### Proveedor pendiente al intentar cerrar
+
+El CRM registra un único evento `repair.module_supplier_missing` por reparación en la transacción que mantiene abierto el ticket. El detector lee ese evento de la bandeja SSE y pide el WhatsApp individual a GERENTE por la CLI local con el ID estable del evento. El archivo privado `proveedor-contactos.json`, junto al detector, relaciona los IDs de técnico del CRM con contactos verificados. Si falta una correspondencia, el pedido queda pendiente. La columna `avisos_proveedor.delivery` es el identificador de la tarea de GERENTE para consultar su respuesta y el comprobante de WhatsApp.

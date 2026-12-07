@@ -1,11 +1,11 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-07",
-  "commit": "e690eca",
+  "commit": "da8780e",
   "resumen": [
     [
       "lenguaje",
-      "TypeScript 89% · Python 6% · JavaScript 1%"
+      "TypeScript 89% · Python 7% · JavaScript 1%"
     ],
     [
       "base",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "889"
+      "894"
     ],
     [
       "lineas",
-      "89.831"
+      "90.146"
     ],
     [
       "endpoints",
@@ -465,7 +465,7 @@
         "src/app/layout.tsx"
       ],
       "color": "azul",
-      "lineas": 17289,
+      "lineas": 17316,
       "nArchivos": 124,
       "rutas": [
         "src/components/",
@@ -678,8 +678,8 @@
         "src/lib/repairs/status-sets.ts"
       ],
       "color": "verde",
-      "lineas": 3541,
-      "nArchivos": 42,
+      "lineas": 3618,
+      "nArchivos": 44,
       "rutas": [
         "src/actions/repairs/",
         "src/actions/repair-*.ts",
@@ -915,7 +915,7 @@
         "src/lib/admin-repairs-query.ts"
       ],
       "color": "gris",
-      "lineas": 2866,
+      "lineas": 2883,
       "nArchivos": 36,
       "rutas": [
         "src/lib/"
@@ -1543,8 +1543,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1625,8 +1625,8 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11226,
-      "nArchivos": 194,
+      "lineas": 11282,
+      "nArchivos": 195,
       "rutas": [
         "src/__tests__/",
         "scripts/tests/",
@@ -1708,14 +1708,14 @@
         "infra/openbot-repairs/supervisar_avisos.py",
         "infra/openbot-repairs/listen.py",
         "infra/openbot-repairs/avisos.py",
+        "infra/openbot-repairs/proveedor_faltante.py",
         "infra/openbot-repairs/incremental.py",
         "infra/openbot-repairs/crm_read.py",
-        "infra/openbot-repairs/compose.yaml",
-        "infra/openbot-repairs/eventos_taller.py"
+        "infra/openbot-repairs/compose.yaml"
       ],
       "color": "gris",
-      "lineas": 618,
-      "nArchivos": 10,
+      "lineas": 698,
+      "nArchivos": 12,
       "rutas": [
         "infra/openbot-repairs/"
       ],

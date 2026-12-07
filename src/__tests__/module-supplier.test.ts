@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Prisma } from "@prisma/client";
+import { isScreenPart, modelMatches, needsModuleCheck } from "../lib/repairs/module-supplier";
+import { checkModuleSupplier } from "../lib/repairs/module-supplier-check";
+import { REPAIR_STATUS as S } from "../lib/repairs/status";
+
+test("el cierre OK de pantalla se controla; un diagnóstico o no reparado requiere compra declarada", () => {
+    assert.ok(needsModuleCheck(S.OK, S.OK, isScreenPart("Cambio de módulo OLED"), false));
+    for (const status of [S.DIAGNOSED, S.NO_REPAIR]) {
+        assert.equal(needsModuleCheck(status, S.OK, true, false), false);
+        assert.ok(needsModuleCheck(status, S.OK, false, true));
+    }
+    assert.equal(needsModuleCheck(S.OK, S.OK, isScreenPart("Cambio de batería"), false), false);
+    assert.ok(modelMatches("Galaxy A51", "Samsung", "A51 C/M"));
+    assert.equal(modelMatches("Edge 30", "Motorola", "Moto EDGE 30 PRO"), false);
+    assert.equal(modelMatches("A5", "Samsung", "A51"), false);
+});
+
+test("solo avisa una vez, al responsable; una batería externa no acredita la compra del módulo", async () => {
+    const receipts = new Set<string>();
+    const purchases = [{ description: "Batería", supplier: "VG" }];
+    const tests = [{ descripcion: "A51", nota: "", fresh: true }];
+    const stock: {name: string; category: {name: string}}[] = [];
+    let signals = 0;
+    const tx = {
+        repairExternalPurchase: { findMany: async () => purchases },
+        repairPart: { findMany: async () => [] },
+        $queryRaw: async (sql: TemplateStringsArray) => {
+            if (sql[0].includes("pg_notify")) { signals++; return []; }
+            return sql[0].includes("FROM spare_parts") ? stock : tests;
+        },
+        repairObservation: { createMany: async ({data: [row]}: {data: {id: string; userId: string}[]}) => {
+            assert.equal(row.userId, "responsable");
+            const count = Number(!receipts.has(row.id)); receipts.add(row.id); return { count };
+        } },
+    } as unknown as Prisma.TransactionClient;
+    const check = (bought = false) => checkModuleSupplier(tx, {id: "abc", ticketNumber: "MAC3-TEST", deviceModel: "A51", deviceBrand: "Samsung"}, "responsable", [], bought);
+    assert.equal(await check(), null);
+    tests[0].nota = "no da imagen";
+    stock.push({name: "SAMSUNG A51", category: {name: "Modulos"}});
+    assert.equal(await check(), null);
+    assert.match(await check(true) ?? "", /MAC3-TEST/);
+    assert.equal(signals, 0);
+    stock.pop();
+    assert.match(await check() ?? "", /MAC3-TEST/);
+    assert.match(await check() ?? "", /MAC3-TEST/);
+    assert.equal(signals, 1);
+    purchases.push({description: "Módulo OLED A51", supplier: "VG"});
+    assert.equal(await check(), null);
+    assert.equal(signals, 1);
+});

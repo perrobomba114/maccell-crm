@@ -1,6 +1,8 @@
 "use server";
 
 import { getCurrentUser } from "@/actions/auth-actions";
+import { isScreenPart, needsModuleCheck } from "@/lib/repairs/module-supplier";
+import { checkModuleSupplier } from "@/lib/repairs/module-supplier-check";
 import { validateFinishParts } from "@/lib/repairs/finish-parts-policy";
 import { EXTERNAL_PURCHASE_EDITABLE_STATUSES } from "@/lib/repairs/external-purchases";
 import type { Prisma } from "@prisma/client";
@@ -48,7 +50,7 @@ export async function finishRepairAction(formData: FormData) {
             where: { id: repairId },
             select: {
                 id: true,
-                ticketNumber: true,
+                ticketNumber: true, deviceModel: true, deviceBrand: true, problemDescription: true,
                 isWarranty: true,
                 assignedUserId: true,
                 userId: true,
@@ -124,7 +126,7 @@ export async function finishRepairAction(formData: FormData) {
         dataToUpdate.hasSimCard = hasSimCard;
         dataToUpdate.hasMemoryCard = hasMemoryCard;
 
-        await db.$transaction(async tx => {
+        const reminder = await db.$transaction(async tx => {
             const locked = await tx.repair.updateMany({
                 where: { id: repairId, assignedUserId: actor.id, statusId: repair.statusId, deviceImages: { equals: currentImages },
                     ...(rejectWarranty && { isWarranty: true }),
@@ -132,6 +134,11 @@ export async function finishRepairAction(formData: FormData) {
                 data: { updatedAt: new Date() },
             });
             if (locked.count !== 1) throw new FinishValidationError("La reparación cambió o ya fue cerrada. Actualizá la pantalla.");
+            const boughtModule = formData.get("boughtModule") === "true";
+            if (needsModuleCheck(statusId, REPAIR_STATUS.OK, isScreenPart([repair.problemDescription, diagnosis].join(" ")), boughtModule)) {
+                const message = await checkModuleSupplier(tx, repair, technicianId, [...excludedParts], boughtModule);
+                if (message) return message;
+            }
             const [localCount, externalCount] = await Promise.all([
                 tx.repairPart.count({ where: { repairId, id: { notIn: [...excludedParts] } } }),
                 tx.repairExternalPurchase.count({ where: { repairId } }),
@@ -154,6 +161,10 @@ export async function finishRepairAction(formData: FormData) {
             }
         });
 
+        if (reminder) {
+            await Promise.all(newImages.map(deleteRepairImageFile));
+            return { success: false, error: reminder, missingModuleSupplier: true };
+        }
         evidenceCommitted = true;
         try {
             const [technician, newStatus] = await Promise.all([

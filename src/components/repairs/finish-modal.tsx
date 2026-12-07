@@ -33,7 +33,7 @@ import type { RepairAccessType } from "@/lib/repairs/intake";
 
 import { AddPartDialog } from "./add-part-dialog";
 import { getFinishRepairParts } from "@/actions/repairs/finish-parts";
-import { validateFinishParts } from "@/lib/repairs/finish-parts-policy";
+
 import { REPAIR_STATUS } from "@/lib/repairs/status";
 import { materializeRepairImageFiles } from "@/lib/repairs/client-image-files";
 
@@ -97,7 +97,9 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const [wasEnhanced, setWasEnhanced] = useState(false);
     const [showAiWarning, setShowAiWarning] = useState(false);
 
+    const [initialModule, setInitialModule] = useState<string>();
     const [showAddPart, setShowAddPart] = useState(false);
+    const [boughtModule, setBoughtModule] = useState(false);
     const [partsRequired, setPartsRequired] = useState(true);
     const [partsRevision, setPartsRevision] = useState(0);
     const [partsState, setPartsState] = useState<Awaited<ReturnType<typeof getFinishRepairParts>> | null>(null);
@@ -105,6 +107,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     useEffect(() => {
         if (isOpen) {
             setPartsRequired(true);
+            setBoughtModule(false);
             setRejectWarranty(false);
             setWarrantyReason("");
         } else {
@@ -202,10 +205,6 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
 
         if (canRejectWarranty && rejectWarranty && !warrantyReason.trim()) return toast.error("Indicá por qué la falla queda fuera de garantía.");
         if (!partsState) return toast.error("No se pudieron verificar los repuestos. Reintentá la carga.");
-        const partsValidation = validateFinishParts(Number(statusId), String(partsRequired),
-            assignedParts.filter(part => statusId !== "6" && !partsToReturn.has(part.id)).length + partsState.externalPurchases.length);
-        if (partsValidation) return toast.error(partsValidation);
-
         // 🧠 ADVERTENCIA: ¿Confirmar sin IA? (Se activa para cualquier estado excepto PAUSADO)
         if (!wasEnhanced && !forceNoAi && diagnosis.length > 2 && [5, 6, 7, 8, 9].includes(parseInt(statusId))) {
             setShowAiWarning(true);
@@ -223,6 +222,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                 formData.set("rejectWarranty", "true");
                 formData.set("warrantyReason", warrantyReason.trim());
             }
+            formData.append("boughtModule", String(boughtModule));
             formData.append("partsRequired", String(partsRequired));
             formData.append("isWet", isWet.toString());
             formData.append("hasSimCard", hasSimCard.toString());
@@ -236,6 +236,10 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                 onClose();
             } else {
                 toast.error(result.error);
+                if (result.missingModuleSupplier) {
+                    setInitialModule(`Módulo ${repair.deviceModel}`);
+                    setShowAddPart(true);
+                }
             }
         } catch (error) {
             console.error("Error submitting finish repair:", error);
@@ -331,7 +335,11 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                         <button
                                             key={s.id}
                                             type="button"
-                                            onClick={() => setStatusId(s.id.toString())}
+                                            onClick={() => {
+                                                setStatusId(String(s.id));
+                                                setPartsRequired(s.id !== REPAIR_STATUS.DIAGNOSED && s.id !== REPAIR_STATUS.NO_REPAIR);
+                                                setBoughtModule(false);
+                                            }}
                                             className={cn(
                                                 "relative flex flex-col items-center justify-center p-3 rounded-xl border transition-all text-center gap-1.5 select-none",
                                                 isSelected
@@ -503,13 +511,17 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                     </label>
                                     <p className="text-xs text-slate-400">Activado: debés tener un repuesto del local o de proveedor externo. Desactivalo únicamente si este cierre no requiere repuestos.</p>
                                     {!partsRequired && <p className="text-xs text-amber-300">Confirmás que este cierre no requiere repuestos.</p>}
+                                    {(Number(statusId) === REPAIR_STATUS.DIAGNOSED || Number(statusId) === REPAIR_STATUS.NO_REPAIR) && <label className="flex items-center gap-2 text-sm">
+                                        <Checkbox checked={boughtModule} onCheckedChange={value => setBoughtModule(value === true)} disabled={isLoading} />
+                                        Compré un módulo aunque el equipo sigue fallando
+                                    </label>}
                                     {partsState ? <ul className="text-xs text-slate-300 space-y-1">
                                         {assignedParts.map(part => <li key={part.id}>Local: {part.sparePart?.name}</li>)}
                                         {partsState.externalPurchases.map(part => <li key={part.id}>Externo: {part.description} · {part.supplier}</li>)}
                                         {assignedParts.length + partsState.externalPurchases.length === 0 && <li>Sin repuestos asignados.</li>}
                                     </ul> : <p className="text-xs text-amber-300">{partsError ? "No se pudieron cargar los repuestos." : "Verificando repuestos…"}</p>}
                                     {partsError && <Button variant="outline" onClick={() => setPartsRevision(value => value + 1)}>Reintentar</Button>}
-                                    <Button type="button" variant="outline" disabled={isLoading || isEnhancing} onClick={() => setShowAddPart(true)}>Agregar repuesto del local o externo</Button>
+                                    <Button type="button" variant="outline" disabled={isLoading || isEnhancing} onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuesto del local o externo</Button>
                                 </div>
 
                                 {/* Spare Parts Return Checklist (if parts are assigned) */}
@@ -655,9 +667,10 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                 </DialogContent>
             </Dialog>
 
-            {showAddPart && <AddPartDialog repair={repair} currentUserId={currentUserId} isOpen onClose={() => setShowAddPart(false)} onSaved={() => {
+            {showAddPart && <AddPartDialog initialModule={initialModule} repair={repair} currentUserId={currentUserId} isOpen onClose={() => setShowAddPart(false)} onSaved={() => {
                 setPartsState(null);
                 setPartsRequired(true);
+            setBoughtModule(false);
                 setPartsRevision(value => value + 1);
             }} />}
             <style jsx global>{`

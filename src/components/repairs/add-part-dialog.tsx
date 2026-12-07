@@ -16,13 +16,14 @@ interface AddPartDialogProps {
     currentUserId: string;
     isOpen: boolean;
     onClose: () => void;
+    initialModule?: string;
     onSaved?: () => void;
 }
 
-export function AddPartDialog({ repair, currentUserId, isOpen, onClose, onSaved }: AddPartDialogProps) {
+export function AddPartDialog({ repair, currentUserId, isOpen, onClose, onSaved, initialModule }: AddPartDialogProps) {
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
-    const [editingPurchase, setEditingPurchase] = useState(false);
+    const [editingPurchase, setEditingPurchase] = useState(Boolean(initialModule));
     const [externalPurchases, setExternalPurchases] = useState<ExternalPurchaseInput[]>([]);
     const [selectedParts, setSelectedParts] = useState<SparePartItem[]>([]);
 
@@ -74,7 +75,7 @@ export function AddPartDialog({ repair, currentUserId, isOpen, onClose, onSaved 
                         onPartsChange={setSelectedParts}
                         hidePrice={true}
                     />
-                    <ExternalPurchaseEditor purchases={externalPurchases} onChange={setExternalPurchases} onEditingChange={setEditingPurchase} disabled={isLoading} />
+                    <ExternalPurchaseEditor initialModule={initialModule} purchases={externalPurchases} onChange={setExternalPurchases} onEditingChange={setEditingPurchase} disabled={isLoading} />
                 </div>
 
                 <DialogFooter className="flex flex-row gap-2">

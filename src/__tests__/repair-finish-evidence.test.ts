@@ -7,6 +7,8 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as upload from "../lib/actions/upload";
 import * as conversion from "../lib/repair-image-conversion";
+import * as moduleSupplier from "../lib/repairs/module-supplier";
+import * as moduleSupplierCheck from "../lib/repairs/module-supplier-check";
 import * as finishParts from "../lib/repairs/finish-parts-policy";
 import * as externalPurchases from "../lib/repairs/external-purchases";
 import * as warrantyRejection from "../lib/repairs/warranty-rejection";
@@ -31,6 +33,8 @@ async function loadFinishAction(transaction: () => Promise<void>) {
         ["next/cache", { revalidatePath: () => undefined }],
         ["@/lib/actions/upload", upload],
         ["@/lib/repair-image-conversion", conversion],
+        ["@/lib/repairs/module-supplier", moduleSupplier],
+        ["@/lib/repairs/module-supplier-check", moduleSupplierCheck],
         ["@/lib/repairs/finish-parts-policy", finishParts],
         ["@/lib/repairs/external-purchases", externalPurchases],
         ["@/lib/repairs/warranty-rejection", warrantyRejection],
