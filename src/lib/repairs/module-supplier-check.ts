@@ -1,13 +1,12 @@
 import type { Prisma } from "@prisma/client";
-import { isScreenPart, modelMatches, supplierReminderPrefix } from "./module-supplier";
+import { isModulePurchase, isScreenPart, modelMatches, supplierReminderPrefix } from "./module-supplier";
 
 export async function checkModuleSupplier(tx: Prisma.TransactionClient, repair: {
     id: string; ticketNumber: string; deviceModel: string; deviceBrand: string;
 }, technicianId: string, returned: string[], boughtModule: boolean) {
     const purchases = await tx.repairExternalPurchase.findMany({ where: { repairId: repair.id },
         select: { description: true, supplier: true } });
-    if (purchases.some(p => p.supplier.trim() && (isScreenPart(p.description) ||
-        p.description.trim().toLowerCase() === repair.deviceModel.trim().toLowerCase()))) return null;
+    if (purchases.some(p => p.supplier.trim() && isModulePurchase(p.description, repair.deviceModel, repair.deviceBrand))) return null;
     const message = `Reparación #${repair.ticketNumber}: no cargaste dónde compraste el módulo. Agregá el proveedor antes de finalizar.`;
     const externalOnly = boughtModule ? message : null;
     const assigned = await tx.repairPart.findMany({ where: { repairId: repair.id, id: { notIn: returned } },

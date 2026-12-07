@@ -8,8 +8,26 @@ export function needsModuleCheck(status: number, ok: number, screenJob: boolean,
     return boughtModule || (status === ok && screenJob);
 }
 
-function words(value: string) {
+function words(value: string): string[] {
     return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
+}
+
+// En compras externas el técnico también puede describir el módulo solo por su modelo.
+export function isModulePurchase(description: string, model: string, brand: string) {
+    if (isScreenPart(description)) return true;
+    const prefixes = new Set(words(brand));
+    if (prefixes.has("redmi") || prefixes.has("xiaomi") || prefixes.has("poco")) {
+        prefixes.add("xiaomi");
+    }
+    function modelName(value: string) {
+        const tokens = words(value);
+        while (tokens.length > 1 && prefixes.has(tokens[0])) tokens.shift();
+        return tokens.join("");
+    }
+    const expected = modelName(model);
+    const actual = modelName(description);
+    if (!expected) return false;
+    return actual === expected || (!/[45]g$/.test(expected) && actual.replace(/[45]g$/, "") === expected);
 }
 
 export function modelMatches(model: string, brand: string, description: string) {

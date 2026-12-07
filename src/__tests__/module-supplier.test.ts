@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Prisma } from "@prisma/client";
-import { isScreenPart, modelMatches, needsModuleCheck } from "../lib/repairs/module-supplier";
+import { isModulePurchase, isScreenPart, modelMatches, needsModuleCheck } from "../lib/repairs/module-supplier";
 import { checkModuleSupplier } from "../lib/repairs/module-supplier-check";
 import { REPAIR_STATUS as S } from "../lib/repairs/status";
 
@@ -49,4 +49,12 @@ test("solo avisa una vez, al responsable; una batería externa no acredita la co
     purchases.push({description: "Módulo OLED A51", supplier: "VG"});
     assert.equal(await check(), null);
     assert.equal(signals, 1);
+});
+
+test("reconoce la carga original del Note 13 sin confundir otra pieza o variante", () => {
+    assert.ok(isModulePurchase("xiaomi note 13 4g", "NOTE 13", "Redmi"));
+    for (const other of ["Batería Xiaomi Note 13 4G", "Flex Note 13", "Note 13 Pro 4G", "Note 13S", "Note 130"]) {
+        assert.equal(isModulePurchase(other, "NOTE 13", "Redmi"), false);
+    }
+    assert.equal(isModulePurchase("Xiaomi Note 13 5G", "Note 13 4G", "Redmi"), false);
 });
