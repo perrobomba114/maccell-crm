@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-07",
-  "commit": "e3c1b2e",
+  "commit": "6fa085c",
   "resumen": [
     [
       "lenguaje",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "877"
+      "878"
     ],
     [
       "lineas",
-      "88.991"
+      "89.057"
     ],
     [
       "endpoints",
@@ -492,7 +492,7 @@
         "src/app/api/webhooks/nave/[environment]/route.ts"
       ],
       "color": "gris",
-      "lineas": 65,
+      "lineas": 63,
       "nArchivos": 2,
       "rutas": [
         "src/app/api/"
@@ -915,7 +915,7 @@
         "src/lib/admin-repairs-query.ts"
       ],
       "color": "gris",
-      "lineas": 2824,
+      "lineas": 2866,
       "nArchivos": 36,
       "rutas": [
         "src/lib/"
@@ -1302,8 +1302,8 @@
         "docker-compose.yml"
       ],
       "color": "amarillo",
-      "lineas": 1533,
-      "nArchivos": 22,
+      "lineas": 1559,
+      "nArchivos": 23,
       "rutas": [
         "prisma/",
         "scripts/docker-init.sql",
