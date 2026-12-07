@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-07",
-  "commit": "a28a809",
+  "commit": "927cb3d",
   "resumen": [
     [
       "lenguaje",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "873"
+      "879"
     ],
     [
       "lineas",
-      "88.840"
+      "89.129"
     ],
     [
       "endpoints",
@@ -492,7 +492,7 @@
         "src/app/api/webhooks/nave/[environment]/route.ts"
       ],
       "color": "gris",
-      "lineas": 84,
+      "lineas": 65,
       "nArchivos": 2,
       "rutas": [
         "src/app/api/"
@@ -678,7 +678,7 @@
         "src/lib/repairs/status-sets.ts"
       ],
       "color": "verde",
-      "lineas": 3540,
+      "lineas": 3541,
       "nArchivos": 42,
       "rutas": [
         "src/actions/repairs/",
@@ -915,8 +915,8 @@
         "src/lib/admin-repairs-query.ts"
       ],
       "color": "gris",
-      "lineas": 2736,
-      "nArchivos": 34,
+      "lineas": 2824,
+      "nArchivos": 36,
       "rutas": [
         "src/lib/"
       ],
@@ -1302,8 +1302,8 @@
         "docker-compose.yml"
       ],
       "color": "amarillo",
-      "lineas": 1513,
-      "nArchivos": 21,
+      "lineas": 1533,
+      "nArchivos": 22,
       "rutas": [
         "prisma/",
         "scripts/docker-init.sql",
@@ -1543,8 +1543,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1625,7 +1625,7 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11224,
+      "lineas": 11226,
       "nArchivos": 194,
       "rutas": [
         "src/__tests__/",
@@ -1704,11 +1704,12 @@
       "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
       "detalle": [],
       "archivos": [
-        "infra/openbot-repairs/poll.py"
+        "infra/openbot-repairs/listen.py",
+        "infra/openbot-repairs/compose.yaml"
       ],
       "color": "gris",
-      "lineas": 59,
-      "nArchivos": 1,
+      "lineas": 120,
+      "nArchivos": 2,
       "rutas": [
         "infra/openbot-repairs/"
       ],
@@ -2777,9 +2778,9 @@
       "NEXTAUTH_URL",
       "NEXT_PUBLIC_APP_URL",
       "OLLAMA_BASE_URL",
+      "OPENBOT_REPAIR_DIR",
       "OPENBOT_REPAIR_EVENTS_TOKEN",
       "OPENBOT_REPAIR_EVENTS_URL",
-      "OPENBOT_REPAIR_INBOX",
       "OPENROUTER_API_KEY",
       "OPENROUTER_MODEL",
       "OPENROUTER_VISION_MODEL",

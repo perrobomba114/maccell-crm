@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { db } from "@/lib/db";
-import { REPAIR_STATUS } from "@/lib/repairs/status";
+import { repairEvents } from "@/lib/openbot/repair-events";
+import { openRepairStream } from "@/lib/openbot/repair-stream";
 
 export const dynamic = "force-dynamic";
 const pageSize = 100;
@@ -34,6 +34,7 @@ export async function GET(request: Request) {
     }
 
     const query = new URL(request.url).searchParams;
+    if (query.get("live") === "1") return openRepairStream(request.signal);
     const since = query.get("since") ?? "";
     const date = new Date(since);
     const afterId = query.get("afterId");
@@ -42,28 +43,8 @@ export async function GET(request: Request) {
         return json({ error: "Fecha UTC o cursor inválido" }, 400);
     }
 
-    const rows = await db.repairStatusHistory.findMany({
-        where: {
-            AND: [
-                afterId ? { OR: [{ createdAt: { gt: date } }, { createdAt: date, id: { gt: afterId } }] }
-                    : { createdAt: { gte: date } },
-                { OR: [
-                    { fromStatusId: null, toStatusId: REPAIR_STATUS.PENDING },
-                    { fromStatusId: { not: REPAIR_STATUS.DELIVERED }, toStatusId: REPAIR_STATUS.DELIVERED },
-                ] },
-            ],
-        },
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        take: pageSize + 1,
-        select: {
-            id: true, createdAt: true, toStatusId: true,
-            repair: { select: { ticketNumber: true, branchId: true, deviceModel: true } },
-        },
-    });
-    const events = rows.slice(0, pageSize).map(row => ({
-        id: row.id, occurredAt: row.createdAt.toISOString(),
-        type: row.toStatusId === REPAIR_STATUS.PENDING ? "repair.created" : "repair.delivered",
-        data: { ticketNumber: row.repair.ticketNumber, branchId: row.repair.branchId, model: row.repair.deviceModel },
-    }));
-    return json({ events, hasMore: rows.length > pageSize });
+    const rows = await repairEvents(afterId
+        ? { OR: [{ createdAt: { gt: date } }, { createdAt: date, id: { gt: afterId } }] }
+        : { createdAt: { gte: date } }, pageSize + 1);
+    return json({ events: rows.slice(0, pageSize), hasMore: rows.length > pageSize });
 }

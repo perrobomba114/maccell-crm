@@ -1,0 +1,23 @@
+services:
+  receiver:
+    image: python:3.13-alpine
+    user: "1000:1000"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      OPENBOT_REPAIR_DIR: /state
+      OPENBOT_REPAIR_EVENTS_URL: https://sistema.maccell.com.ar/api/integrations/openbot/repair-events
+    volumes:
+      - type: volume
+        source: openbot-data
+        target: /state
+        volume:
+          subpath: maccell-repairs
+      - ../files/listen.py:/app/listen.py:ro
+    command: ["python3", "-Bu", "/app/listen.py"]
+volumes:
+  openbot-data:
+    external: true
+    name: openbot-david-lyo9bm_openbot-data

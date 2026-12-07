@@ -15,6 +15,8 @@ test("withdrawing a repair keeps it unassigned until a technician claims it", ()
     assert.match(assign, /assignTimeAction[\s\S]*?getCurrentUser\(\)[\s\S]*?currentUser\.id !== technicianId/);
     assert.match(assign, /assignTimeAction[\s\S]*?updateMany\([\s\S]*?assignedUserId:\s*repair\.assignedUserId/);
     assert.match(assign, /assignTimeAction[\s\S]*?if \(assigned\.count !== 1\)/);
+    assert.match(assign, /assignTimeAction[\s\S]*?selfAssigned:\s*repair\.assignedUserId === null/);
+    assert.doesNotMatch(take, /selfAssigned:/);
     assert.match(technicianPage, /r\.statusId === REPAIR_STATUS\.CLAIMED && !r\.assignedUserId/);
     assert.match(withdrawalDialog, /Reparación retirada correctamente\./);
     assert.doesNotMatch(withdrawalDialog, /Reparación asignada correctamente\./);

@@ -130,6 +130,7 @@ export async function assignTimeAction(repairId: string, technicianId: string, e
                     repairId,
                     fromStatusId: repair.statusId,
                     toStatusId: targetStatusId,
+                    selfAssigned: repair.assignedUserId === null,
                     userId: technicianId,
                 }
             });
