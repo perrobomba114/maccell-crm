@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-07",
-  "commit": "c8250a5",
+  "commit": "c3d6894",
   "resumen": [
     [
       "lenguaje",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "890"
+      "888"
     ],
     [
       "lineas",
-      "89.923"
+      "89.785"
     ],
     [
       "endpoints",
@@ -1543,8 +1543,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3843,
-      "nArchivos": 35,
+      "lineas": 3705,
+      "nArchivos": 33,
       "rutas": [
         "scripts/",
         "src/scripts/"
