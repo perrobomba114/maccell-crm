@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
-  "generado": "2026-12-04",
-  "commit": "e8fdf50",
+  "generado": "2026-12-07",
+  "commit": "dee8281",
   "resumen": [
     [
       "lenguaje",
@@ -13,19 +13,19 @@
     ],
     [
       "modulos",
-      "871"
+      "875"
     ],
     [
       "lineas",
-      "88.712"
+      "88.978"
     ],
     [
       "endpoints",
-      "67"
+      "68"
     ],
     [
       "variables de entorno",
-      "51"
+      "54"
     ],
     [
       "framework",
@@ -488,11 +488,12 @@
       "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
       "detalle": [],
       "archivos": [
+        "src/app/api/integrations/openbot/repair-events/route.ts",
         "src/app/api/webhooks/nave/[environment]/route.ts"
       ],
       "color": "gris",
-      "lineas": 15,
-      "nArchivos": 1,
+      "lineas": 84,
+      "nArchivos": 2,
       "rutas": [
         "src/app/api/"
       ],
@@ -1542,8 +1543,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1624,8 +1625,8 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11203,
-      "nArchivos": 193,
+      "lineas": 11224,
+      "nArchivos": 194,
       "rutas": [
         "src/__tests__/",
         "scripts/tests/",
@@ -1692,6 +1693,27 @@
         ".github/"
       ],
       "auto": false
+    },
+    {
+      "id": "auto-infra-openbot-repairs",
+      "nombre": "openbot-repairs",
+      "capa": "infra",
+      "x": 1094,
+      "w": 190,
+      "sub": "infra/openbot-repairs",
+      "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
+      "detalle": [],
+      "archivos": [
+        "infra/openbot-repairs/poll.py"
+      ],
+      "color": "gris",
+      "lineas": 59,
+      "nArchivos": 1,
+      "rutas": [
+        "infra/openbot-repairs/"
+      ],
+      "auto": true,
+      "revisar": true
     }
   ],
   "edges": [
@@ -2531,6 +2553,7 @@
       "GET /api/cerebro-v2/sessions",
       "GET /api/cerebro-v2/sessions/[sessionId]",
       "GET /api/cron/enrich-diagnoses",
+      "GET /api/integrations/openbot/repair-events",
       "GET /api/notifications",
       "GET /api/pantallas/health",
       "GET /api/public/pantallas/index",
@@ -2754,6 +2777,9 @@
       "NEXTAUTH_URL",
       "NEXT_PUBLIC_APP_URL",
       "OLLAMA_BASE_URL",
+      "OPENBOT_REPAIR_EVENTS_TOKEN",
+      "OPENBOT_REPAIR_EVENTS_URL",
+      "OPENBOT_REPAIR_INBOX",
       "OPENROUTER_API_KEY",
       "OPENROUTER_MODEL",
       "OPENROUTER_VISION_MODEL",
