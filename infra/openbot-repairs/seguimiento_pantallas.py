@@ -22,10 +22,12 @@ BASE = Path(__file__).resolve().parent
 DIRECTORIO = b"/data/maccell-repairs"
 DESTINATARIOS = ("BRAYAN OJEDA TECNICO", "BRIAN DAVID TECNICO")
 WEBHOOK_URL = os.environ.get("OPENBOT_REPAIR_WEBHOOK_URL") or (BASE / ".firma-repuestos" / "url").read_text().strip()
-SQL = """
+# Quitar solo la observación estética permite detectar un pedido adicional en el mismo ticket.
+SQL = r"""
 SELECT st.name AS estado,
-       (coalesce(r."problemDescription",'') || ' ' || coalesce(r.diagnosis,'')) ~*
-       '\\m(pantallas?|m[oó]dulos?|t[aá]ctil(es)?|displays?|lcd|oled|amoled)\\M' AS pantalla
+       regexp_replace(concat_ws(' / ', r."problemDescription", r.diagnosis),
+           '\mdetalles?\s+(?:(?:en|de)\s+(?:la\s+)?)?pantallas?\M', ' ', 'gi') ~*
+       '\m(pantallas?|m[oó]dulos?|t[aá]ctil(es)?|displays?|lcd|oled|amoled)\M' AS pantalla
 FROM repair_status_history h JOIN repairs r ON r.id=h."repairId"
 JOIN repair_statuses st ON st.id=h."toStatusId"
 WHERE h.id=$1 AND h."toStatusId"=(SELECT id FROM repair_statuses WHERE name='Tomado por Técnico')
