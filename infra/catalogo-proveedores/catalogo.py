@@ -64,6 +64,42 @@ def red(cell):
     return any(c and c.type == 'rgb' and c.rgb[-6:].upper() == 'FF0000' for c in colors)
 
 
+def vg_module_description(brand, description):
+    # La primera parte conserva la fila que reconoce el técnico en la lista de VG.
+    family = str(brand or '').strip().lower()
+    reference = description.strip().upper()
+    if family == 'samsung' and re.fullmatch(r'J6\s*PLUS\s*/\s*J4\s*PLUS\s*-\s*CORE', reference):
+        models = ['J6 Plus', 'J4 Plus', 'J4 Core']
+    else:
+        prefixes = {'motorola': 'G|E|EDGE', 'samsung': 'A|J|M', 'lg': 'K|Q'}.get(family)
+        if not prefixes:
+            return description
+        number = r'[0-9]+(?:S|I|E|C)?(?:\s*(?:PLUS|PRO|LITE|PLAY))?'
+        # Cada número abreviado hereda el último prefijo explícito en la referencia.
+        items = re.split(r'\s*[-/]\s*', reference)
+        if len(items) < 2:
+            return description
+        prefix = None
+        abbreviated = False
+        models = []
+        for item in items:
+            match = re.fullmatch(rf'({prefixes})?\s*({number})', item)
+            if not match:
+                return description
+            explicit, suffix = match.groups()
+            if explicit:
+                prefix = explicit
+            elif prefix:
+                abbreviated = True
+            else:
+                return description
+            suffix = re.sub(r'\s*(PLUS|PRO|LITE|PLAY)$', lambda m: ' ' + m[1].title(), suffix)
+            models.append(prefix + (' ' if prefix == 'EDGE' else '') + suffix)
+        if not abbreviated:
+            return description
+    return description.rstrip() + ' (' + ', '.join(models) + ')'
+
+
 def vg():
     book = openpyxl.load_workbook(io.BytesIO(download(VG)), data_only=True, read_only=True)
     for category in ('modulos', 'baterias'):
@@ -86,7 +122,10 @@ def vg():
                 code = values[fields.index('codigo')] if 'codigo' in fields else ''
                 prices = [v for v in values[2:] if isinstance(v, (float, int)) and v > 0]
                 stock = 'agotado' if any(red(c) for c in cells if c.value is not None) else 'consultar'
-                yield ('VG', category, str(values[1]), str(values[0] or ''), '', str(code or ''),
+                description = str(values[1])
+                if category == 'modulos':
+                    description = vg_module_description(values[0], description)
+                yield ('VG', category, description, str(values[0] or ''), '', str(code or ''),
                        prices, stock, json.dumps(values, default=str))
     book.close()
 
