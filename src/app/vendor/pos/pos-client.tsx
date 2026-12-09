@@ -20,13 +20,15 @@ import { PriceOverrideDialog } from "@/components/pos/PriceOverrideDialog";
 import { type PosBranchData, usePos } from "@/hooks/use-pos";
 
 interface PosClientProps {
+    naveEnabled: boolean;
+    showNaveTickets: boolean;
     vendorId: string;
     vendorName: string;
     branchId: string;
     branchData: PosBranchData;
 }
 
-export function PosClient({ vendorId, vendorName, branchId, branchData }: PosClientProps) {
+export function PosClient({ vendorId, vendorName, branchId, branchData, naveEnabled, showNaveTickets }: PosClientProps) {
     const {
         collectWithNave, confirmNaveAfterWarning, naveVersion, held, parkCart, resumeCart, resuming, lastSale, cart, setCart, cashShift, shiftSummary,
         isRegisterModalOpen, setIsRegisterModalOpen,
@@ -101,8 +103,8 @@ export function PosClient({ vendorId, vendorName, branchId, branchData }: PosCli
                     }}
                 />
 
-                {cashShift && <NaveTickets key={cashShift.id} version={naveVersion} onPaid={() => updateShiftSummary(cashShift.id)} />}
-                {cashShift && <NaveDialog initialNumber={lastSale?.number} />}
+                {cashShift && showNaveTickets && <NaveTickets key={cashShift.id} version={naveVersion} onPaid={() => updateShiftSummary(cashShift.id)} />}
+                {cashShift && naveEnabled && <NaveDialog initialNumber={lastSale?.number} />}
                 <PosSearch
                     searchQuery={searchQuery} setSearchQuery={setSearchQuery}
                     repairQuery={repairQuery} setRepairQuery={setRepairQuery}
@@ -164,7 +166,7 @@ export function PosClient({ vendorId, vendorName, branchId, branchData }: PosCli
                 editableTotal={editableTotal} setEditableTotal={setEditableTotal}
                 partialPayments={partialPayments} paymentAmountInput={paymentAmountInput} setPaymentAmountInput={setPaymentAmountInput}
                 onAddPayment={handleAddPayment} onRemovePayment={(idx) => setPartialPayments(prev => prev.filter((_, i) => i !== idx))}
-                collectWithNave={collectWithNave} isProcessingSale={isProcessingSale} onConfirm={() => confirmSplitSale(vendorName)}
+                collectWithNave={naveEnabled ? collectWithNave : undefined} isProcessingSale={isProcessingSale} onConfirm={() => confirmSplitSale(vendorName)}
                 invoiceData={invoiceData} setInvoiceData={setInvoiceData}
                 isInvoiceModalOpen={isInvoiceModalOpen} setIsInvoiceModalOpen={setIsInvoiceModalOpen}
                 onInvoiceConfirm={(data) => {

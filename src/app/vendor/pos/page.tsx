@@ -1,5 +1,7 @@
 import { getCurrentUser } from "@/actions/auth-actions";
 import { redirect } from "next/navigation";
+import { isNaveConfiguredForBranch } from "@/lib/nave-payments";
+import { db } from "@/lib/db";
 import { PosClient } from "./pos-client";
 
 export const metadata = {
@@ -30,9 +32,16 @@ export default async function PosPage() {
         );
     }
 
+    const naveEnabled = isNaveConfiguredForBranch(user.branch.id);
+    const showNaveTickets = naveEnabled || Boolean(await db.naveCheckout.findFirst({
+        where: { vendorId: user.id, branchId: user.branch.id, activeSlot: { not: null } },
+        select: { id: true },
+    }));
     return (
         <div className="w-full h-full">
             <PosClient
+                naveEnabled={naveEnabled}
+                showNaveTickets={showNaveTickets}
                 vendorId={user.id}
                 vendorName={user.name}
                 branchId={user.branch.id}

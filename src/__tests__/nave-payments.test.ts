@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { naveConfig, verifyNavePayment } from "../lib/nave-payments";
+import { isNaveConfiguredForBranch, naveConfig, verifyNavePayment } from "../lib/nave-payments";
 
 const pos = "40ec9c1c-4dfa-44a2-913b-b5680dbf9924";
 const env = { NODE_ENV: "test" as const, NAVE_ENVIRONMENT: "sandbox", NAVE_SANDBOX_CLIENT_ID: "test",
@@ -41,4 +41,11 @@ test("La asociación exige un POS exclusivo de la sucursal y separa los ambiente
     assert.throws(() => naveConfig("otra", env));
     assert.throws(() => naveConfig("local", { ...env, NODE_ENV: "production" }));
     assert.throws(() => naveConfig("local", { ...env, NAVE_SANDBOX_BRANCH_POS: JSON.stringify({ local: pos, otra: pos }) }));
+});
+
+test("la caja ofrece Nave únicamente a una sucursal con configuración válida", () => {
+    assert.equal(isNaveConfiguredForBranch("local", env), true);
+    assert.equal(isNaveConfiguredForBranch("otra", env), false);
+    assert.equal(isNaveConfiguredForBranch("local", { ...env, NAVE_SANDBOX_CLIENT_SECRET: "" }), false);
+    assert.equal(isNaveConfiguredForBranch("local", { ...env, NODE_ENV: "production" }), false);
 });

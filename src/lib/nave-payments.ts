@@ -37,6 +37,16 @@ export function naveConfig(branchId: string, env = process.env) {
     return { ...config, posId };
 }
 
+export function isNaveConfiguredForBranch(branchId: string, env = process.env) {
+    try {
+        naveConfig(branchId, env);
+        return true;
+    } catch (error) {
+        if (error instanceof NaveError) return false;
+        throw error;
+    }
+}
+
 const money = z.object({ currency: z.literal("ARS"), value: z.string().regex(/^\d+(\.\d{1,2})?$/) });
 const payment = z.object({
     id: z.string(), external_payment_id: z.string().nullish(), payment_request_id: z.string().nullish(), payment_type: z.literal("static_qr"),
