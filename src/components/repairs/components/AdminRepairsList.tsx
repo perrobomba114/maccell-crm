@@ -101,8 +101,9 @@ export function AdminRepairsList({
                                                 <span className={cn(
                                                     "font-mono text-xs font-black px-2 py-0.5 rounded bg-muted text-muted-foreground",
                                                     repair.isWet && "bg-blue-500/10 text-blue-600",
-                                                    repair.isWarranty && "bg-amber-500/10 text-amber-600"
-                                                )}>
+                                                    repair.isWarranty && "bg-amber-500/10 text-yellow-600 dark:text-yellow-400",
+                                                    repair.warrantyRejected && "bg-red-500/10 text-red-600 dark:text-red-400"
+                                                )} title={repair.warrantyRejected ? "Garantía rechazada por el técnico" : undefined}>
                                                     #{repair.ticketNumber}
                                                 </span>
                                                 <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
@@ -202,8 +203,9 @@ export function AdminRepairsList({
                                             <TableCell className={cn(
                                                 "text-center font-bold font-mono text-sm tabular-nums",
                                                 repair.isWet ? "text-blue-500 font-extrabold" :
-                                                    repair.isWarranty ? "text-yellow-600 dark:text-yellow-400" : ""
-                                            )}>
+                                                    repair.isWarranty ? "text-yellow-600 dark:text-yellow-400" : "",
+                                                repair.warrantyRejected && "text-red-600 dark:text-red-400"
+                                            )} title={repair.warrantyRejected ? "Garantía rechazada por el técnico" : undefined}>
                                                 {repair.ticketNumber}
                                             </TableCell>
                                             <TableCell className="text-center text-sm font-medium">

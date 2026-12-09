@@ -47,6 +47,7 @@ export type AdminRepair = {
         user?: { name: string } | null;
         fromStatus?: { name: string } | null;
     }[];
+    warrantyRejected: boolean;
     isWarranty?: boolean;
     isWet?: boolean;
     estimatedPrice: number | null;

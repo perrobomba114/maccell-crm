@@ -62,6 +62,11 @@ export async function getAllRepairsForAdminAction(input: string | AdminRepairsQu
                 skip,
                 take: params.pageSize,
                 include: {
+                    observations: {
+                        where: { content: { startsWith: WARRANTY_REJECTION_PREFIX } },
+                        take: 1,
+                        select: { id: true },
+                    },
                     customer: { select: { id: true, name: true, phone: true } },
                     status: { select: { id: true, name: true, color: true } },
                     assignedTo: { select: { id: true, name: true } },
@@ -84,7 +89,13 @@ export async function getAllRepairsForAdminAction(input: string | AdminRepairsQu
             db.repair.count({ where: whereClause }),
         ]);
 
-        return { repairs, total, page: params.page, pageSize: params.pageSize };
+        return {
+            repairs: repairs.map(({ observations, ...repair }) => ({
+                ...repair,
+                warrantyRejected: !repair.isWarranty && observations.length > 0,
+            })),
+            total, page: params.page, pageSize: params.pageSize,
+        };
     } catch (error) {
         console.error("Error fetching all repairs for admin:", error);
         return { repairs: [], total: 0, page: params.page, pageSize: params.pageSize };
