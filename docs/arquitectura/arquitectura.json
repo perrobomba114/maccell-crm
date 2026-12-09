@@ -1,11 +1,11 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-09",
-  "commit": "ed4d7e4",
+  "commit": "e01dcdd",
   "resumen": [
     [
       "lenguaje",
-      "TypeScript 89% · Python 7% · JavaScript 1%"
+      "TypeScript 89% · Python 6% · JavaScript 1%"
     ],
     [
       "base",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "894"
+      "892"
     ],
     [
       "lineas",
-      "90.165"
+      "90.027"
     ],
     [
       "endpoints",
@@ -1543,8 +1543,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3843,
-      "nArchivos": 35,
+      "lineas": 3705,
+      "nArchivos": 33,
       "rutas": [
         "scripts/",
         "src/scripts/"
