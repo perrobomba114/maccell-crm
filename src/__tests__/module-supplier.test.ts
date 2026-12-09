@@ -58,3 +58,10 @@ test("reconoce la carga original del Note 13 sin confundir otra pieza o variante
     }
     assert.equal(isModulePurchase("Xiaomi Note 13 5G", "Note 13 4G", "Redmi"), false);
 });
+
+test("reconoce el módulo G42 original sin confundir la batería ni otra variante", () => {
+    assert.ok(isModulePurchase("g42 original", "G42", "Motorola"));
+    for (const other of ["bateria g42", "bateria g42 original", "G42 Pro original"]) {
+        assert.equal(isModulePurchase(other, "G42", "Motorola"), false);
+    }
+});

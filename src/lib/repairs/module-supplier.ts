@@ -25,7 +25,7 @@ export function isModulePurchase(description: string, model: string, brand: stri
         return tokens.join("");
     }
     const expected = modelName(model);
-    const actual = modelName(description);
+    const actual = modelName(description.replace(/\boriginal\s*$/i, ""));
     if (!expected) return false;
     return actual === expected || (!/[45]g$/.test(expected) && actual.replace(/[45]g$/, "") === expected);
 }
