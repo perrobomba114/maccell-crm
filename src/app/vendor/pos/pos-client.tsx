@@ -8,6 +8,8 @@ import { getShiftSummary } from "@/lib/actions/cash-register";
 
 // Extracted Components
 import { PosHeader } from "@/components/pos/PosHeader";
+import { NaveTickets } from "@/components/pos/NaveTickets";
+import { NaveDialog } from "@/components/pos/NaveDialog";
 import { PosCart } from "@/components/pos/PosCart";
 import { PosSearch } from "@/components/pos/PosSearch";
 import { RegisterDialog } from "@/components/pos/RegisterDialog";
@@ -26,7 +28,7 @@ interface PosClientProps {
 
 export function PosClient({ vendorId, vendorName, branchId, branchData }: PosClientProps) {
     const {
-        held, parkCart, resumeCart, resuming, lastSale, cart, setCart, cashShift, shiftSummary,
+        collectWithNave, confirmNaveAfterWarning, naveVersion, held, parkCart, resumeCart, resuming, lastSale, cart, setCart, cashShift, shiftSummary,
         isRegisterModalOpen, setIsRegisterModalOpen,
         modalAction, setModalAction, amountInput, setAmountInput,
         searchQuery, setSearchQuery, products, setProducts, isSearching,
@@ -67,7 +69,7 @@ export function PosClient({ vendorId, vendorName, branchId, branchData }: PosCli
                     </AlertDialogHeader>
                     <AlertDialogFooter className="flex flex-col sm:flex-row gap-3 mt-8">
                         <AlertDialogCancel className="w-full sm:w-auto sm:flex-1 h-14 bg-zinc-900">VOLVER</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => { cashWarningAccepted.current = true; confirmSplitSale(vendorName); }} className="w-full sm:w-auto sm:flex-1 h-14 bg-yellow-500 text-black font-black">SÍ, FACTURAR</AlertDialogAction>
+                        <AlertDialogAction onClick={() => { cashWarningAccepted.current = true; if (confirmNaveAfterWarning.current) void collectWithNave(); else void confirmSplitSale(vendorName); }} className="w-full sm:w-auto sm:flex-1 h-14 bg-yellow-500 text-black font-black">SÍ, FACTURAR</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -99,6 +101,8 @@ export function PosClient({ vendorId, vendorName, branchId, branchData }: PosCli
                     }}
                 />
 
+                {cashShift && <NaveTickets key={cashShift.id} version={naveVersion} onPaid={() => updateShiftSummary(cashShift.id)} />}
+                {cashShift && <NaveDialog initialNumber={lastSale?.number} />}
                 <PosSearch
                     searchQuery={searchQuery} setSearchQuery={setSearchQuery}
                     repairQuery={repairQuery} setRepairQuery={setRepairQuery}
@@ -160,7 +164,7 @@ export function PosClient({ vendorId, vendorName, branchId, branchData }: PosCli
                 editableTotal={editableTotal} setEditableTotal={setEditableTotal}
                 partialPayments={partialPayments} paymentAmountInput={paymentAmountInput} setPaymentAmountInput={setPaymentAmountInput}
                 onAddPayment={handleAddPayment} onRemovePayment={(idx) => setPartialPayments(prev => prev.filter((_, i) => i !== idx))}
-                isProcessingSale={isProcessingSale} onConfirm={() => confirmSplitSale(vendorName)}
+                collectWithNave={collectWithNave} isProcessingSale={isProcessingSale} onConfirm={() => confirmSplitSale(vendorName)}
                 invoiceData={invoiceData} setInvoiceData={setInvoiceData}
                 isInvoiceModalOpen={isInvoiceModalOpen} setIsInvoiceModalOpen={setIsInvoiceModalOpen}
                 onInvoiceConfirm={(data) => {

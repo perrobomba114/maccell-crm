@@ -19,11 +19,12 @@ const bundled = build({
     } }],
 });
 
-async function harness(options: { owner?: string; branch?: string; status?: string; updated?: number; salesTotal?: number; bonusTotal?: number } = {}) {
+async function harness(options: { pendingNave?: number; owner?: string; branch?: string; status?: string; updated?: number; salesTotal?: number; bonusTotal?: number } = {}) {
     const queries: Array<{ branchId: string; createdAt: { gte: Date; lte: Date } }> = [];
     const writes: Array<{ bonusTotal: number; endTime: Date; status: string }> = [];
     const shift = { userId: options.owner ?? "vendor", branchId: options.branch ?? "branch", status: options.status ?? "OPEN", startTime: new Date("2026-10-10T10:00:00Z"), startAmount: 5_000, bonusTotal: options.bonusTotal ?? 0, employeeCount: 1 };
     const db = {
+        naveCheckout: { count: async () => options.pendingNave ?? 0 },
         cashShift: {
             findUnique: async () => shift,
             updateMany: async ({ data }: { data: typeof writes[number] }) => { if ((options.updated ?? 1) > 0) writes.push(data); return { count: options.updated ?? 1 }; },
@@ -73,6 +74,12 @@ test("closure rejects another vendor, another branch and closed shifts before fi
         assert.equal((await h.close("shift", 0)).success, false);
         assert.deepEqual(h.writes, []);
     }
+});
+
+test("a pending Nave ticket keeps its cash shift open", async () => {
+    const h = await harness({ pendingNave: 1 });
+    assert.equal((await h.close("shift", 0)).success, false);
+    assert.deepEqual(h.writes, []);
 });
 
 test("invalid money or fractional employee counts cannot close a shift", async () => {

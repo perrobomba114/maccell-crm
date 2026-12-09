@@ -1,23 +1,23 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-09",
-  "commit": "e01dcdd",
+  "commit": "6053dbb",
   "resumen": [
     [
       "lenguaje",
-      "TypeScript 89% · Python 6% · JavaScript 1%"
+      "TypeScript 89% · Python 7% · JavaScript 1%"
     ],
     [
       "base",
-      "PostgreSQL (Prisma, 43 modelos) + base RAG (7 tablas)"
+      "PostgreSQL (Prisma, 45 modelos) + base RAG (7 tablas)"
     ],
     [
       "modulos",
-      "892"
+      "902"
     ],
     [
       "lineas",
-      "90.027"
+      "90.834"
     ],
     [
       "endpoints",
@@ -310,8 +310,8 @@
         "src/components/vendor"
       ],
       "color": "azul",
-      "lineas": 5439,
-      "nArchivos": 48,
+      "lineas": 5583,
+      "nArchivos": 50,
       "rutas": [
         "src/app/vendor/",
         "src/components/vendor/",
@@ -465,7 +465,7 @@
         "src/app/layout.tsx"
       ],
       "color": "azul",
-      "lineas": 17316,
+      "lineas": 17359,
       "nArchivos": 124,
       "rutas": [
         "src/components/",
@@ -492,7 +492,7 @@
         "src/app/api/webhooks/nave/[environment]/route.ts"
       ],
       "color": "gris",
-      "lineas": 63,
+      "lineas": 66,
       "nArchivos": 2,
       "rutas": [
         "src/app/api/"
@@ -713,7 +713,7 @@
         "src/lib/pos-payment-validation.ts"
       ],
       "color": "verde",
-      "lineas": 1784,
+      "lineas": 1787,
       "nArchivos": 16,
       "rutas": [
         "src/actions/pos/checkout.ts",
@@ -786,7 +786,7 @@
         "src/actions/expenses-actions.ts"
       ],
       "color": "verde",
-      "lineas": 1064,
+      "lineas": 1067,
       "nArchivos": 10,
       "rutas": [
         "src/actions/cash-shift-actions.ts",
@@ -907,18 +907,39 @@
       "archivos": [
         "src/lib/cerebro-rag.ts",
         "src/lib/notification-center.ts",
+        "src/lib/nave-checkout.ts",
         "src/lib/cerebro-indexer.ts",
         "src/lib/actions/admin-invoice.ts",
         "src/lib/cerebro-schematics.ts",
         "src/lib/actions/notification-center-data.ts",
-        "src/lib/actions/admin-invoice-persistence.ts",
-        "src/lib/admin-repairs-query.ts"
+        "src/lib/actions/admin-invoice-persistence.ts"
       ],
       "color": "gris",
-      "lineas": 2883,
-      "nArchivos": 36,
+      "lineas": 3220,
+      "nArchivos": 39,
       "rutas": [
         "src/lib/"
+      ],
+      "auto": true,
+      "revisar": true
+    },
+    {
+      "id": "auto-src-actions-pos",
+      "nombre": "pos",
+      "capa": "negocio",
+      "x": 1728,
+      "w": 190,
+      "sub": "src/actions/pos",
+      "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
+      "detalle": [],
+      "archivos": [
+        "src/actions/pos/nave.ts"
+      ],
+      "color": "gris",
+      "lineas": 79,
+      "nArchivos": 1,
+      "rutas": [
+        "src/actions/pos/"
       ],
       "auto": true,
       "revisar": true
@@ -1302,8 +1323,8 @@
         "docker-compose.yml"
       ],
       "color": "amarillo",
-      "lineas": 1559,
-      "nArchivos": 23,
+      "lineas": 1616,
+      "nArchivos": 25,
       "rutas": [
         "prisma/",
         "scripts/docker-init.sql",
@@ -1543,8 +1564,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1625,8 +1646,8 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11297,
-      "nArchivos": 195,
+      "lineas": 11448,
+      "nArchivos": 197,
       "rutas": [
         "src/__tests__/",
         "scripts/tests/",
@@ -2656,7 +2677,9 @@
       "DigitalScreenSync",
       "Expense",
       "FiscalEmissionAttempt",
+      "NaveCheckout",
       "NaveNotificationReceipt",
+      "NavePaymentLink",
       "Notification",
       "Product",
       "ProductStock",

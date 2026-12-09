@@ -31,6 +31,7 @@ interface CheckoutDialogProps {
     onRemovePayment: (index: number) => void;
     isProcessingSale: boolean;
     onConfirm: () => void;
+    collectWithNave: () => void;
     invoiceData?: InvoiceData;
     setInvoiceData: (v?: InvoiceData) => void;
     isInvoiceModalOpen: boolean;
@@ -49,7 +50,7 @@ export function CheckoutDialog({
     onAddPayment,
     onRemovePayment,
     isProcessingSale,
-    onConfirm,
+    onConfirm, collectWithNave,
     invoiceData,
     setInvoiceData,
     isInvoiceModalOpen,
@@ -161,6 +162,11 @@ export function CheckoutDialog({
                             </div>
                         </div>
                     )}
+
+                    {remaining > 0 && !partialPayments.some(p => p.method === "MERCADOPAGO") &&
+                        <Button className="w-full" disabled={isProcessingSale} onClick={collectWithNave}>
+                            <Smartphone /> Cobrar con QR Nave · ${remaining.toLocaleString("es-AR")}
+                        </Button>}
 
                     {/* PAYMENT LIST */}
                     {partialPayments.length > 0 && (

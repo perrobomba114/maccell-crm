@@ -286,6 +286,7 @@ model SaleItem {
 }
 
 model SalePayment {
+  naveLink  NavePaymentLink?
   id        String        @id @default(cuid())
   saleId    String
   amount    Float
@@ -854,4 +855,40 @@ model NaveNotificationReceipt {
 
   @@id([environment, paymentId])
   @@map("nave_notification_receipts")
+}
+
+model NavePaymentLink {
+  environment   String      @db.VarChar(10)
+  paymentId     String      @db.VarChar(128)
+  salePaymentId String      @unique
+  salePayment   SalePayment @relation(fields: [salePaymentId], references: [id], onDelete: Restrict)
+  posId         String
+  amountCents   BigInt
+  linkedBy      String
+  linkedAt      DateTime    @default(now())
+
+  @@id([environment, paymentId])
+  @@map("nave_payment_links")
+}
+
+model NaveCheckout {
+  id          String   @id
+  branchId    String
+  vendorId    String
+  shiftId     String
+  environment String
+  posId       String
+  activeSlot  String?  @unique
+  intentId    String?
+  status      String   @default("CREATING")
+  amountCents BigInt
+  cart        Json
+  saleNumber  String?  @unique
+  fiscalState String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([environment, intentId])
+  @@index([shiftId, createdAt])
+  @@map("nave_checkouts")
 }

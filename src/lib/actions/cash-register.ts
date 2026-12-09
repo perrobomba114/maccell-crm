@@ -145,6 +145,9 @@ export async function closeRegister(shiftId: string, finalAmount: number, employ
             if (user.role !== "ADMIN" && (shift.userId !== user.id || shift.branchId !== user.branch?.id)) {
                 return { success: false as const, error: "No autorizado" };
             }
+            if (await tx.naveCheckout.count({ where: { shiftId, activeSlot: { not: null } } })) {
+                return { success: false as const, error: "Hay un ticket Nave pendiente. Verificá el cobro antes de cerrar la caja." };
+            }
             const closedAt = new Date();
             const summary = await summarizeShift(shift, tx, closedAt);
             const bonusTotal = summary.calculatedBonus * employeeCount;

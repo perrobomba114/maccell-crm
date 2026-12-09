@@ -2,6 +2,7 @@
 
 import { ACTIVE_ISSUER } from "@/lib/afip-utils";
 import React, { useState, useEffect, useRef } from "react";
+import { openNaveTicket } from "@/actions/pos/nave";
 import { getCartAvailability } from "@/actions/pos/search";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -243,8 +244,50 @@ export function usePos(vendorId: string, branchId: string, branchData: PosBranch
         setPaymentAmountInput(nextRemaining > 0 ? nextRemaining.toString() : "0");
     };
 
+    const confirmNaveAfterWarning = useRef(false);
+    const naveRequestId = useRef<string | null>(null);
+    const [naveVersion, setNaveVersion] = useState(0);
+    async function collectWithNave() {
+        if (processingRef.current) return;
+        if (invoiceData && partialPayments.some(p => p.method === "CASH") && !cashWarningAccepted.current) {
+            confirmNaveAfterWarning.current = true;
+            setShowCashConfirm(true);
+            return;
+        }
+        const otherPayments: { method: "CASH" | "CARD"; amount: number }[] = [];
+        for (const payment of partialPayments) {
+            if (payment.method === "MERCADOPAGO") return toast.error("Quitá el renglón MP/QR para cobrar el saldo con Nave.");
+            otherPayments.push({ method: payment.method, amount: payment.amount });
+        }
+        processingRef.current = true;
+        setIsProcessingSale(true);
+        try {
+            naveRequestId.current ??= crypto.randomUUID();
+            const result = await openNaveTicket(naveRequestId.current, {
+                total: Number(editableTotal), items: cart, otherPayments, invoiceData,
+            });
+            if (!result.ok) {
+                naveRequestId.current = null;
+                toast.error(result.error);
+                return;
+            }
+            setCart([]);
+            setIsCheckoutModalOpen(false);
+            setInvoiceData(undefined);
+            setPartialPayments([]);
+            setNaveVersion(v => v + 1);
+            naveRequestId.current = null;
+        } catch {
+            toast.error("Se interrumpió la consulta. Revisá los tickets Nave antes de volver a cobrar.");
+        } finally {
+            processingRef.current = false;
+            setIsProcessingSale(false);
+        }
+    }
+
     const confirmSplitSale = async (vendorName: string) => {
         if (processingRef.current) return;
+        confirmNaveAfterWarning.current = false;
         if (invoiceData && partialPayments.some(p => p.method === "CASH") && !cashWarningAccepted.current) {
             setShowCashConfirm(true);
             return;
@@ -513,7 +556,7 @@ export function usePos(vendorId: string, branchId: string, branchData: PosBranch
         branches, pendingTransfers, isSearchingTransfer,
         isCheckoutModalOpen, setIsCheckoutModalOpen, isProcessingSale,
         editableTotal, setEditableTotal, paymentAmountInput, setPaymentAmountInput,
-        partialPayments, setPartialPayments, isInvoiceModalOpen, setIsInvoiceModalOpen,
+        collectWithNave, confirmNaveAfterWarning, naveVersion, partialPayments, setPartialPayments, isInvoiceModalOpen, setIsInvoiceModalOpen,
         invoiceData, setInvoiceData, showCashConfirm, setShowCashConfirm,
         isPriceOverrideModalOpen, setIsPriceOverrideModalOpen, selectedCartItem, setSelectedCartItem,
         overridePrice, setOverridePrice, overrideReason, setOverrideReason,
