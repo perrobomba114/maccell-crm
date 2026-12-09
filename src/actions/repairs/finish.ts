@@ -150,6 +150,12 @@ export async function finishRepairAction(formData: FormData) {
                 await tx.repairObservation.create({ data: {
                     repairId, userId: actor.id, content: WARRANTY_REJECTION_PREFIX + warrantyReason,
                 } });
+                await tx.notification.create({ data: {
+                    userId: repair.userId,
+                    title: `Garantía rechazada · ${repair.ticketNumber}`,
+                    message: `El técnico indicó que la reparación no está cubierta por la garantía. Motivo: ${warrantyReason}`,
+                    link: `/vendor/repairs/history?warranty=rejected&q=${encodeURIComponent(repair.ticketNumber)}`,
+                } });
             }
             if (statusId !== REPAIR_STATUS.PAUSED) {
                 await tx.repairObservation.create({ data: {
@@ -166,24 +172,26 @@ export async function finishRepairAction(formData: FormData) {
             return { success: false, error: reminder, missingModuleSupplier: true };
         }
         evidenceCommitted = true;
-        try {
-            const [technician, newStatus] = await Promise.all([
-                db.user.findUnique({ where: { id: technicianId } }),
-                db.repairStatus.findUnique({ where: { id: statusId } })
-            ]);
+        if (!rejectWarranty) {
+            try {
+                const [technician, newStatus] = await Promise.all([
+                    db.user.findUnique({ where: { id: technicianId } }),
+                    db.repairStatus.findUnique({ where: { id: statusId } })
+                ]);
 
-            if (technician && newStatus && repair.userId) {
-                const isVendorFollowUpStatus = isReactivatableRepair(statusId);
-                await createNotificationAction({
-                    userId: repair.userId,
-                    title: isVendorFollowUpStatus ? "Reparación requiere gestión" : "Actualización de Reparación",
-                    message: `El técnico ${technician.name} ha cambiado el estado del ticket #${repair.ticketNumber} a "${newStatus.name}".`,
-                    type: "INFO",
-                    link: isVendorFollowUpStatus ? `/vendor/repairs/history` : `/vendor/repairs/active`
-                });
+                if (technician && newStatus && repair.userId) {
+                    const isVendorFollowUpStatus = isReactivatableRepair(statusId);
+                    await createNotificationAction({
+                        userId: repair.userId,
+                        title: isVendorFollowUpStatus ? "Reparación requiere gestión" : "Actualización de Reparación",
+                        message: `El técnico ${technician.name} ha cambiado el estado del ticket #${repair.ticketNumber} a "${newStatus.name}".`,
+                        type: "INFO",
+                        link: isVendorFollowUpStatus ? `/vendor/repairs/history` : `/vendor/repairs/active`
+                    });
+                }
+            } catch (notifError) {
+                console.error("Error sending notification:", notifError);
             }
-        } catch (notifError) {
-            console.error("Error sending notification:", notifError);
         }
 
         const returnPartIdsStr = formData.get("returnPartIds") as string;

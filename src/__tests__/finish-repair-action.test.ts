@@ -13,7 +13,7 @@ const bundled = build({
             "@/lib/db": "export const db = __finishTestDeps.db;",
             "@/actions/auth-actions": "export const getCurrentUser = async () => __finishTestDeps.actor;",
             "@/lib/actions/upload": "export const saveRepairImages = async () => { if (__finishTestDeps.uploadError) throw new Error('Invalid photo'); return __finishTestDeps.uploadedImages; }; export const deleteRepairImageFile = async (url) => { __finishTestDeps.deletedImages.push(url); };",
-            "@/lib/actions/notifications": "export const createNotificationAction = async () => {};",
+            "@/lib/actions/notifications": "export const createNotificationAction = async (data) => { __finishTestDeps.notifications.push(data); };",
             "next/cache": "export const revalidatePath = () => {};",
         };
         builder.onResolve({ filter: /.*/ }, args => args.path in stubs ? { path: args.path, namespace: "finish-test" } : undefined);
@@ -22,6 +22,7 @@ const bundled = build({
 });
 
 async function harness(options: { isWarranty?: boolean; role?: string; local?: number; external?: number; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
+    const notifications: { userId: string; title: string; message: string; link: string }[] = [];
     const writes: string[] = [];
     const deletedImages: string[] = [];
     const observations: { content: string; userId: string }[] = [];
@@ -29,20 +30,21 @@ async function harness(options: { isWarranty?: boolean; role?: string; local?: n
     const lockConditions: unknown[] = [];
     const db = {
         repair: {
-            findUnique: async () => ({ id: "repair", assignedUserId: "tech", statusId: 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: null }),
+            findUnique: async () => ({ id: "repair", assignedUserId: "tech", statusId: 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: "vendor" }),
             updateMany: async (query: { where: unknown }) => { lockConditions.push(query.where); return { count: options.lock ?? 1 }; },
             update: async ({ data }: { data: { isWarranty?: boolean } }) => { updates.push(data); writes.push("repair"); },
         },
         repairPart: { count: async () => options.local ?? 0 },
         repairExternalPurchase: { count: async () => options.external ?? 0 },
         repairObservation: { create: async ({ data }: { data: { content: string; userId: string } }) => { observations.push(data); writes.push("decision"); } },
-        user: { findUnique: async () => null },
-        repairStatus: { findUnique: async () => null },
+        notification: { create: async ({ data }: { data: typeof notifications[number] }) => { notifications.push(data); } },
+        user: { findUnique: async () => ({ name: "Técnico" }) },
+        repairStatus: { findUnique: async () => ({ name: "Reparado" }) },
         $transaction: async (run: (tx: unknown) => Promise<void>) => run(db),
     };
     const testModule = { exports: {} as { finishRepairAction: (data: FormData) => Promise<{ success: boolean; error?: string }> } };
     new Function("require", "module", "exports", "__finishTestDeps", (await bundled).outputFiles[0].text)(require, testModule, testModule.exports, {
-        db, actor: { id: "tech", role: options.role ?? "TECHNICIAN" },
+        db, notifications, actor: { id: "tech", role: options.role ?? "TECHNICIAN" },
         uploadError: options.uploadError, uploadedImages: options.uploadedImages ?? [], deletedImages,
     });
     const submit = async (partsRequired?: string, fields: Record<string, string> = {}) => {
@@ -51,7 +53,7 @@ async function harness(options: { isWarranty?: boolean; role?: string; local?: n
         if (partsRequired !== undefined) form.set("partsRequired", partsRequired);
         return testModule.exports.finishRepairAction(form);
     };
-    return { submit, observations, updates, writes, deletedImages, lockConditions };
+    return { submit, notifications, observations, updates, writes, deletedImages, lockConditions };
 }
 
 test("finish rejects a forged technician role before changing the repair", async () => {
@@ -125,5 +127,17 @@ test("el rechazo exige garantía vigente, motivo y cierre sin pausa", async () =
         const h = await harness({ isWarranty });
         assert.equal((await h.submit("false", { rejectWarranty: "true", warrantyReason: reason, statusId: status })).success, false);
         assert.deepEqual(h.writes, []);
+        assert.deepEqual(h.notifications, []);
     }
+});
+
+test("el vendedor que ingresó la boleta recibe un único aviso con el motivo del rechazo", async () => {
+    const h = await harness({ isWarranty: true });
+    assert.equal((await h.submit("false", { rejectWarranty: "true", warrantyReason: "  Daño por líquido  " })).success, true);
+    assert.deepEqual(h.notifications, [{
+        userId: "vendor",
+        title: "Garantía rechazada · TEST",
+        message: "El técnico indicó que la reparación no está cubierta por la garantía. Motivo: Daño por líquido",
+        link: "/vendor/repairs/history?warranty=rejected&q=TEST",
+    }]);
 });
