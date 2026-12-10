@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Prisma } from "@prisma/client";
-import { isModulePurchase, isScreenPart, modelMatches, needsModuleCheck } from "../lib/repairs/module-supplier";
+import { isScreenRepair, isModulePurchase, isScreenPart, modelMatches, needsModuleCheck } from "../lib/repairs/module-supplier";
 import { checkModuleSupplier } from "../lib/repairs/module-supplier-check";
 import { REPAIR_STATUS as S } from "../lib/repairs/status";
 
@@ -74,4 +74,11 @@ test("la compra VG identificada por el código J400 acredita el módulo del Gala
     }
     assert.equal(isModulePurchase("j400", "J4 Plus", "Samsung"), false);
     assert.equal(isModulePurchase("j400", "J4", "Otra marca"), false);
+});
+
+test("G85 con pantalla trizada excluida del trabajo de botón y carga", () => {
+    const ingreso = "Boton power,carga inusual.pantalla trizada(no cambiar modulo)";
+    assert.equal(isScreenRepair(ingreso, "Se reparó el botón power"), false);
+    assert.equal(isScreenRepair(ingreso, "Se cambió el módulo"), true);
+    assert.equal(isScreenRepair("Cambio de pantalla", "Trabajo realizado"), true);
 });

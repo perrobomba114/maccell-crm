@@ -1,7 +1,7 @@
 "use server";
 
 import { getCurrentUser } from "@/actions/auth-actions";
-import { isScreenPart, needsModuleCheck } from "@/lib/repairs/module-supplier";
+import { isScreenRepair, needsModuleCheck } from "@/lib/repairs/module-supplier";
 import { checkModuleSupplier } from "@/lib/repairs/module-supplier-check";
 import { validateFinishParts } from "@/lib/repairs/finish-parts-policy";
 import { EXTERNAL_PURCHASE_EDITABLE_STATUSES } from "@/lib/repairs/external-purchases";
@@ -135,7 +135,7 @@ export async function finishRepairAction(formData: FormData) {
             });
             if (locked.count !== 1) throw new FinishValidationError("La reparación cambió o ya fue cerrada. Actualizá la pantalla.");
             const boughtModule = formData.get("boughtModule") === "true";
-            if (needsModuleCheck(statusId, REPAIR_STATUS.OK, isScreenPart([repair.problemDescription, diagnosis].join(" ")), boughtModule)) {
+            if (needsModuleCheck(statusId, REPAIR_STATUS.OK, isScreenRepair(repair.problemDescription, diagnosis), boughtModule)) {
                 const message = await checkModuleSupplier(tx, repair, technicianId, [...excludedParts], boughtModule);
                 if (message) return message;
             }
