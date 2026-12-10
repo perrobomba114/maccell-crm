@@ -82,3 +82,10 @@ test("G85 con pantalla trizada excluida del trabajo de botón y carga", () => {
     assert.equal(isScreenRepair(ingreso, "Se cambió el módulo"), true);
     assert.equal(isScreenRepair("Cambio de pantalla", "Trabajo realizado"), true);
 });
+
+test("el daño observado al ingreso no acredita un cambio de pantalla", () => {
+    const ingreso = "Revisar placa de carga / enciende, pero no carga / pantalla dañada, marco doblado";
+    assert.equal(isScreenRepair(ingreso, "Se reparó la placa de carga"), false);
+    assert.equal(isScreenRepair(ingreso, "Se instaló un módulo nuevo"), true);
+    assert.equal(isScreenRepair("Reemplazar el display", "Trabajo realizado"), true);
+});

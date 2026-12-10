@@ -20,13 +20,26 @@ import nextConfig from "../../next.config";
 
 // Execute the production action with its actual storage/conversion code and
 // request/DB doubles, without opening a connection or changing production data.
-async function loadFinishAction(transaction: () => Promise<void>) {
+type EvidenceTransaction = {
+    repair: {
+        updateMany: () => Promise<{ count: number }>;
+        update: (query: { data: { deviceImages: string[] } }) => Promise<void>;
+    };
+    repairPart: { count: () => Promise<number> };
+    repairExternalPurchase: { count: () => Promise<number> };
+    repairObservation: { create: () => Promise<void> };
+};
+
+async function loadFinishAction(
+    transaction: (run: (tx: EvidenceTransaction) => Promise<void>) => Promise<void>,
+    repair: { problemDescription?: string; deviceImages?: string[] } = {},
+) {
     const source = await readFile(new URL("../actions/repairs/finish.ts", import.meta.url), "utf8");
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
     const dependencies = new Map<string, unknown>([
         ["@/actions/auth-actions", { getCurrentUser: async () => ({ id: "tech-a", role: "TECHNICIAN" }) }],
         ["@/lib/db", { db: {
-            repair: { findUnique: async () => ({ id: "repair-a", ticketNumber: "TEST", assignedUserId: "tech-a", statusId: status.REPAIR_STATUS.IN_PROGRESS, deviceImages: [], parts: [] }) },
+            repair: { findUnique: async () => ({ id: "repair-a", ticketNumber: "TEST", assignedUserId: "tech-a", statusId: status.REPAIR_STATUS.IN_PROGRESS, deviceImages: [], parts: [], ...repair }) },
             $transaction: transaction,
         } }],
         ["@/lib/actions/notifications", { createNotificationAction: async () => undefined }],
@@ -83,6 +96,48 @@ test("invalid evidence prevents finishing and DB failure cleans newly uploaded f
         assert.equal(failedDb.success, false);
         assert.equal(transactions, 1);
         assert.deepEqual(await readdir(path.join(root, "upload/repairs/images")), []);
+    } finally {
+        process.chdir(previous);
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
+test("cierra un trabajo de carga con dos fotos aunque el ingreso mencione pantalla dañada", async () => {
+    const existing = "/api/uploads/repairs/images/ingreso.jpg";
+    let savedImages: string[] = [];
+    const finish = await loadFinishAction(run => run({
+        repair: {
+            updateMany: async () => ({ count: 1 }),
+            update: async ({ data }) => { savedImages = Array.from(data.deviceImages); },
+        },
+        repairPart: { count: async () => 0 },
+        repairExternalPurchase: { count: async () => 0 },
+        repairObservation: { create: async () => undefined },
+    }), {
+        problemDescription: "Revisar placa de carga / enciende, pero no carga / pantalla dañada, marco doblado",
+        deviceImages: [existing],
+    });
+    const bytes = await readFile(new URL("./fixtures/repair-images/example.heic", import.meta.url));
+    const form = new FormData();
+    form.set("repairId", "repair-a");
+    form.set("technicianId", "tech-a");
+    form.set("statusId", String(status.REPAIR_STATUS.OK));
+    form.set("diagnosis", "Se reparó la placa de carga");
+    form.set("partsRequired", "false");
+    for (const name of ["antes.heic", "despues.heic"]) {
+        form.append("images", new File([bytes], name, { type: "image/heic" }));
+    }
+    const previous = process.cwd();
+    const root = await mkdtemp(path.join(os.tmpdir(), "maccell-finish-evidence-"));
+    try {
+        process.chdir(root);
+        assert.equal((await finish(form)).success, true);
+        assert.equal(savedImages[0], existing);
+        assert.equal(new Set(savedImages).size, 3);
+        for (const url of savedImages.slice(1)) {
+            const jpg = await readFile(path.join(root, "upload/repairs/images", path.basename(url)));
+            assert.equal(jpg.readUInt16BE(0), 0xffd8);
+        }
     } finally {
         process.chdir(previous);
         await rm(root, { recursive: true, force: true });
