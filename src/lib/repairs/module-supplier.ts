@@ -7,7 +7,9 @@ export function isScreenPart(text: string) {
 export function isScreenRepair(problem: string, diagnosis: string) {
     const excludesScreenChange = /\b(?:no\s+(?:se\s+)?(?:cambiar|reemplazar|cambi[oó]|reemplaz[oó])|sin\s+(?:cambiar|reemplazar|cambio\s+de))\s+(?:(?:el|la)\s+)?(?:m[oó]dulo|pantalla|display)\b/i;
     if (excludesScreenChange.test(diagnosis)) return false;
-    return isScreenPart(diagnosis) || (isScreenPart(problem) && !excludesScreenChange.test(problem));
+    // El ingreso puede enumerar daños preexistentes junto al trabajo solicitado.
+    const requestedScreenChange = /\b(?:cambio|cambiar|reemplazo|reemplazar|instalar|instalaci[oó]n|sustituir|sustituci[oó]n|colocar|colocaci[oó]n)\s+(?:de\s+)?(?:(?:el|la|un|una)\s+)?(?:m[oó]dulo|pantalla|display|incell|amoled|oled|lcd|t[aá]ctil)\b/i;
+    return isScreenPart(diagnosis) || (requestedScreenChange.test(problem) && !excludesScreenChange.test(problem));
 }
 
 export function needsModuleCheck(status: number, ok: number, screenJob: boolean, boughtModule: boolean) {
