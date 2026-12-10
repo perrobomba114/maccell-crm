@@ -65,3 +65,13 @@ test("reconoce el módulo G42 original sin confundir la batería ni otra variant
         assert.equal(isModulePurchase(other, "G42", "Motorola"), false);
     }
 });
+
+test("la compra VG identificada por el código J400 acredita el módulo del Galaxy J4", () => {
+    assert.ok(isModulePurchase("j400", "J4", "Samsung "));
+    assert.ok(isModulePurchase("SM-J400", "Galaxy J4", "Samsung"));
+    for (const description of ["Batería J400", "flex J400", "j410", "J4000"]) {
+        assert.equal(isModulePurchase(description, "J4", "Samsung"), false);
+    }
+    assert.equal(isModulePurchase("j400", "J4 Plus", "Samsung"), false);
+    assert.equal(isModulePurchase("j400", "J4", "Otra marca"), false);
+});
