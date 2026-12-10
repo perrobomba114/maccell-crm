@@ -89,3 +89,9 @@ test("el daño observado al ingreso no acredita un cambio de pantalla", () => {
     assert.equal(isScreenRepair(ingreso, "Se instaló un módulo nuevo"), true);
     assert.equal(isScreenRepair("Reemplazar el display", "Trabajo realizado"), true);
 });
+
+test("describir el daño de pantalla en el informe de una reparación de carga no pide proveedor", () => {
+    const ingreso = "No carga / pantalla dañada, marco doblado";
+    assert.equal(isScreenRepair(ingreso, "Se reparó la placa de carga. Pantalla dañada al ingreso."), false);
+    assert.equal(isScreenRepair(ingreso, "Se cambió el display"), true);
+});

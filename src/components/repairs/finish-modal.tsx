@@ -100,13 +100,11 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const [initialModule, setInitialModule] = useState<string>();
     const [showAddPart, setShowAddPart] = useState(false);
     const [boughtModule, setBoughtModule] = useState(false);
-    const [partsRequired, setPartsRequired] = useState(true);
     const [partsRevision, setPartsRevision] = useState(0);
     const [partsState, setPartsState] = useState<Awaited<ReturnType<typeof getFinishRepairParts>> | null>(null);
     const [partsError, setPartsError] = useState(false);
     useEffect(() => {
         if (isOpen) {
-            setPartsRequired(true);
             setBoughtModule(false);
             setRejectWarranty(false);
             setWarrantyReason("");
@@ -125,6 +123,9 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
         return () => { active = false; };
     }, [isOpen, repair.id, partsRevision]);
     const assignedParts = partsState?.parts ?? repair.parts ?? [];
+
+    const usesLocalPart = Number(statusId) !== REPAIR_STATUS.NO_REPAIR && assignedParts.some(part => !partsToReturn.has(part.id));
+    const partsRequired = usesLocalPart || (partsState?.externalPurchases.length ?? 0) > 0;
 
     const images = (repair.deviceImages || []).filter(isValidImg);
 
@@ -337,7 +338,6 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                             type="button"
                                             onClick={() => {
                                                 setStatusId(String(s.id));
-                                                setPartsRequired(s.id !== REPAIR_STATUS.DIAGNOSED && s.id !== REPAIR_STATUS.NO_REPAIR);
                                                 setBoughtModule(false);
                                             }}
                                             className={cn(
@@ -505,12 +505,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                 </div>
 
                                 <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-3">
-                                    <label className="flex items-center gap-2 text-sm font-bold text-slate-200">
-                                        <Checkbox checked={partsRequired} onCheckedChange={value => setPartsRequired(value === true)} disabled={isLoading} />
-                                        Repuesto asignado
-                                    </label>
-                                    <p className="text-xs text-slate-400">Activado: debés tener un repuesto del local o de proveedor externo. Desactivalo únicamente si este cierre no requiere repuestos.</p>
-                                    {!partsRequired && <p className="text-xs text-amber-300">Confirmás que este cierre no requiere repuestos.</p>}
+                                    <p className="text-sm font-bold text-slate-200">Repuestos</p>
                                     {(Number(statusId) === REPAIR_STATUS.DIAGNOSED || Number(statusId) === REPAIR_STATUS.NO_REPAIR) && <label className="flex items-center gap-2 text-sm">
                                         <Checkbox checked={boughtModule} onCheckedChange={value => setBoughtModule(value === true)} disabled={isLoading} />
                                         Compré un módulo aunque el equipo sigue fallando
@@ -605,7 +600,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                 ) : (
                                     <>
                                         <CheckCircle className="h-4 w-4" />
-                                        <span>Confirmar Cierre</span>
+                                        <span>{partsState && statusId && !partsRequired && Number(statusId) !== REPAIR_STATUS.PAUSED ? "Cerrar sin repuestos" : "Confirmar cierre"}</span>
                                     </>
                                 )}
                             </Button>
@@ -669,8 +664,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
 
             {showAddPart && <AddPartDialog initialModule={initialModule} repair={repair} currentUserId={currentUserId} isOpen onClose={() => setShowAddPart(false)} onSaved={() => {
                 setPartsState(null);
-                setPartsRequired(true);
-            setBoughtModule(false);
+                setBoughtModule(false);
                 setPartsRevision(value => value + 1);
             }} />}
             <style jsx global>{`
