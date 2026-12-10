@@ -4,6 +4,12 @@ export function isScreenPart(text: string) {
     return /\b(m[oó]dulos?|pantallas?|displays?|incell|amoled|oled|lcd|t[aá]ctil(?:es)?)\b/i.test(text);
 }
 
+export function isScreenRepair(problem: string, diagnosis: string) {
+    const excludesScreenChange = /\b(?:no\s+(?:se\s+)?(?:cambiar|reemplazar|cambi[oó]|reemplaz[oó])|sin\s+(?:cambiar|reemplazar|cambio\s+de))\s+(?:(?:el|la)\s+)?(?:m[oó]dulo|pantalla|display)\b/i;
+    if (excludesScreenChange.test(diagnosis)) return false;
+    return isScreenPart(diagnosis) || (isScreenPart(problem) && !excludesScreenChange.test(problem));
+}
+
 export function needsModuleCheck(status: number, ok: number, screenJob: boolean, boughtModule: boolean) {
     return boughtModule || (status === ok && screenJob);
 }
