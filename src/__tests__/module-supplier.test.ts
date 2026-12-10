@@ -37,11 +37,17 @@ test("solo avisa una vez, al responsable; una batería externa no acredita la co
     } as unknown as Prisma.TransactionClient;
     const check = (bought = false) => checkModuleSupplier(tx, {id: "abc", ticketNumber: "MAC3-TEST", deviceModel: "A51", deviceBrand: "Samsung"}, "responsable", [], bought);
     assert.equal(await check(), null);
+    tests.push({ descripcion: "Otro modelo", nota: "", fresh: false });
+    assert.equal(await check(), null);
+    tests.pop();
     tests[0].nota = "no da imagen";
     stock.push({name: "SAMSUNG A51", category: {name: "Modulos"}});
     assert.equal(await check(), null);
     assert.match(await check(true) ?? "", /MAC3-TEST/);
     assert.equal(signals, 0);
+    tests[0].fresh = false;
+    assert.equal(await check(), null);
+    tests[0].fresh = true;
     stock.pop();
     assert.match(await check() ?? "", /MAC3-TEST/);
     assert.match(await check() ?? "", /MAC3-TEST/);

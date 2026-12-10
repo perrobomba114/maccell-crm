@@ -92,6 +92,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const [isWet, setIsWet] = useState<boolean>(!!repair.isWet);
     const [hasSimCard, setHasSimCard] = useState<boolean>(!!repair.hasSimCard);
     const [hasMemoryCard, setHasMemoryCard] = useState<boolean>(!!repair.hasMemoryCard);
+    const [preparingImages, setPreparingImages] = useState(false);
     const [newImages, setNewImages] = useState<File[]>([]);
     const [partsToReturn, setPartsToReturn] = useState<Set<string>>(new Set());
     const [wasEnhanced, setWasEnhanced] = useState(false);
@@ -133,7 +134,9 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
         const input = e.currentTarget;
         if (!input.files || input.files.length === 0) return;
         const selected = Array.from(input.files);
+        setPreparingImages(true);
         const prepared = await materializeRepairImageFiles(selected, newImages.length);
+        setPreparingImages(false);
         input.value = "";
         if (!prepared.ok) {
             toast.error(prepared.error);
@@ -201,6 +204,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     };
 
     const submitRepair = async (forceNoAi: boolean = false) => {
+        if (preparingImages || isLoading) return;
         if (!statusId) return toast.error("Selecciona un estado de cierre.");
         if (!diagnosis.trim()) return toast.error("El informe técnico es obligatorio.");
 
@@ -237,6 +241,11 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                 onClose();
             } else {
                 toast.error(result.error);
+                if (result.refreshParts) {
+                    setPartsState(null);
+                    setPartsToReturn(new Set());
+                    setPartsRevision(value => value + 1);
+                }
                 if (result.missingModuleSupplier) {
                     setInitialModule(`Módulo ${repair.deviceModel}`);
                     setShowAddPart(true);
@@ -254,7 +263,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
 
     return (
         <>
-            <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+            <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !preparingImages && !isLoading) onClose(); }}>
                 <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-0 border border-slate-800/90 bg-slate-950 shadow-2xl rounded-2xl sm:max-w-[min(1080px,calc(100vw-2rem))] custom-scrollbar">
 
                     {/* Header: Dark Glassmorphic with dynamic status glow */}
@@ -498,6 +507,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                         <FinishRepairEvidence
                                             images={images}
                                             newImages={newImages}
+                                            busy={preparingImages || isLoading}
                                             onImageChange={handleImageChange}
                                             onRemoveNewImage={(index) => setNewImages((current) => current.filter((_, imageIndex) => imageIndex !== index))}
                                         />
@@ -563,7 +573,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                             type="button"
                             variant="outline"
                             onClick={onClose}
-                            disabled={isLoading}
+                            disabled={isLoading || preparingImages}
                             className="h-11 border-2 border-slate-800 hover:bg-slate-900 text-slate-400 hover:text-white font-black uppercase tracking-wider rounded-xl text-xs transition-all"
                         >
                             Descartar
@@ -587,7 +597,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                             <Button
                                 type="button"
                                 onClick={() => submitRepair()}
-                                disabled={isLoading || isEnhancing || !statusId || !partsState}
+                                disabled={isLoading || preparingImages || isEnhancing || !statusId || !partsState}
                                 className={cn(
                                     "flex-1 h-11 font-black uppercase tracking-wider rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-2",
                                     activeStatus
@@ -600,7 +610,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                 ) : (
                                     <>
                                         <CheckCircle className="h-4 w-4" />
-                                        <span>{partsState && statusId && !partsRequired && Number(statusId) !== REPAIR_STATUS.PAUSED ? "Cerrar sin repuestos" : "Confirmar cierre"}</span>
+                                        <span>{preparingImages ? "Preparando fotos…" : partsState && statusId && !partsRequired && Number(statusId) !== REPAIR_STATUS.PAUSED ? "Cerrar sin repuestos" : "Confirmar cierre"}</span>
                                     </>
                                 )}
                             </Button>

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { build } from "esbuild";
-import { EXTERNAL_PURCHASE_EDITABLE_STATUSES } from "../lib/repairs/external-purchases";
 
 const require = createRequire(import.meta.url);
 const bundled = build({
@@ -21,7 +20,7 @@ const bundled = build({
     } }],
 });
 
-async function harness(options: { isWarranty?: boolean; role?: string; local?: number; external?: number; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
+async function harness(options: { statusId?: number; failReturn?: boolean; isWarranty?: boolean; role?: string; local?: number; external?: number; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
     const notifications: { userId: string; title: string; message: string; link: string }[] = [];
     const writes: string[] = [];
     const deletedImages: string[] = [];
@@ -30,15 +29,22 @@ async function harness(options: { isWarranty?: boolean; role?: string; local?: n
     const lockConditions: unknown[] = [];
     const db = {
         repair: {
-            findUnique: async () => ({ id: "repair", assignedUserId: "tech", statusId: 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: "vendor" }),
+            findUnique: async () => ({ id: "repair", assignedUserId: "tech", statusId: options.statusId ?? 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: "vendor" }),
             updateMany: async (query: { where: unknown }) => { lockConditions.push(query.where); return { count: options.lock ?? 1 }; },
             update: async ({ data }: { data: { isWarranty?: boolean } }) => { updates.push(data); writes.push("repair"); },
         },
-        repairPart: { count: async () => options.local ?? 0 },
+        repairPart: {
+            count: async () => options.local ?? 0,
+            findMany: async () => options.local ? [{ id: "p", sparePartId: "s", quantity: 1, sparePart: { name: "Conector", sku: "S" } }] : [],
+        },
+        returnRequest: { create: async () => {
+            if (options.failReturn) throw new Error("Return unavailable");
+            writes.push("return");
+        } },
         repairExternalPurchase: { count: async () => options.external ?? 0 },
         repairObservation: { create: async ({ data }: { data: { content: string; userId: string } }) => { observations.push(data); writes.push("decision"); } },
         notification: { create: async ({ data }: { data: typeof notifications[number] }) => { notifications.push(data); } },
-        user: { findUnique: async () => ({ name: "Técnico" }) },
+        user: { findUnique: async () => ({ name: "Técnico" }), findMany: async () => [] },
         repairStatus: { findUnique: async () => ({ name: "Reparado" }) },
         $transaction: async (run: (tx: unknown) => Promise<void>) => run(db),
     };
@@ -104,7 +110,6 @@ test("finish cleans uploaded evidence if the repair changed before commit", asyn
     assert.deepEqual(h.deletedImages, uploadedImages);
     assert.deepEqual(h.lockConditions[0], {
         id: "repair", assignedUserId: "tech", statusId: 3, deviceImages: { equals: [] },
-        AND: { statusId: { in: EXTERNAL_PURCHASE_EDITABLE_STATUSES } },
     });
 });
 
@@ -140,4 +145,24 @@ test("el vendedor que ingresó la boleta recibe un único aviso con el motivo de
         message: "El técnico indicó que la reparación no está cubierta por la garantía. Motivo: Daño por líquido",
         link: "/vendor/repairs/history?warranty=rejected&q=TEST",
     }]);
+});
+
+test("los seis destinos del formulario admiten cierre del trabajo en proceso", async () => {
+    for (const statusId of ["4", "5", "6", "7", "8", "9"]) {
+        const h = await harness();
+        assert.equal((await h.submit("false", { statusId })).success, true);
+    }
+    for (const statusId of [4, 5, 6, 7, 8, 9, 10]) {
+        const h = await harness({ statusId });
+        assert.equal((await h.submit("false")).success, false);
+        assert.deepEqual(h.writes, []);
+    }
+});
+
+test("si falla la devolución de un no reparado se descartan las fotos nuevas y el cierre", async () => {
+    const uploadedImages = ["/api/uploads/repairs/images/nueva.jpg"];
+    const h = await harness({ local: 1, failReturn: true, uploadedImages });
+    assert.equal((await h.submit("false", { statusId: "6" })).success, false);
+    assert.deepEqual(h.writes, []);
+    assert.deepEqual(h.deletedImages, uploadedImages);
 });
