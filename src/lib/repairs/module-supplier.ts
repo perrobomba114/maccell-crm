@@ -27,6 +27,7 @@ export function isModulePurchase(description: string, model: string, brand: stri
     const expected = modelName(model);
     const actual = modelName(description.replace(/\boriginal\s*$/i, ""));
     if (!expected) return false;
+    if (prefixes.has("samsung") && /^(?:galaxy)?j4$/.test(expected) && /^(?:sm)?j400$/.test(actual)) return true;
     return actual === expected || (!/[45]g$/.test(expected) && actual.replace(/[45]g$/, "") === expected);
 }
 
