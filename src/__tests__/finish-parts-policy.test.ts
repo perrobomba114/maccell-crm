@@ -9,6 +9,7 @@ test("closing requires an explicit parts decision and a real assignment", () => 
         assert.ok(validateFinishParts(status, "true", 0));
         assert.equal(validateFinishParts(status, "true", 1), null);
         assert.equal(validateFinishParts(status, "false", 0), null);
+        assert.ok(validateFinishParts(status, "false", 1));
         assert.ok(validateFinishParts(status, "", 0));
     }
 });

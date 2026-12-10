@@ -10,6 +10,7 @@ import { SafeImageThumbnail } from "./safe-image-thumbnail";
 interface FinishRepairEvidenceProps {
     images: string[];
     newImages: File[];
+    busy: boolean;
     onImageChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
     onRemoveNewImage: (index: number) => void;
 }
@@ -28,6 +29,7 @@ function PendingEvidenceThumbnail({ file, url, index }: { file: File; url: strin
 export function FinishRepairEvidence({
     images,
     newImages,
+    busy,
     onImageChange,
     onRemoveNewImage,
 }: FinishRepairEvidenceProps) {
@@ -78,6 +80,7 @@ export function FinishRepairEvidence({
                         </button>
                         <button
                             type="button"
+                            disabled={busy}
                             aria-label={`Eliminar evidencia nueva ${index + 1}`}
                             onClick={(event) => {
                                 event.stopPropagation();
@@ -102,7 +105,7 @@ export function FinishRepairEvidence({
                         type="file"
                         accept="image/*"
                         multiple
-                        disabled={newImages.length >= 3}
+                        disabled={busy || newImages.length >= 3}
                         className="hidden"
                         onChange={onImageChange}
                     />

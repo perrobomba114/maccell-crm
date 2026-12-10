@@ -2,9 +2,8 @@
 
 import { getCurrentUser } from "@/actions/auth-actions";
 import { isScreenRepair, needsModuleCheck } from "@/lib/repairs/module-supplier";
-import { checkModuleSupplier } from "@/lib/repairs/module-supplier-check";
+import { checkModuleSupplier, ModuleCatalogUnavailableError } from "@/lib/repairs/module-supplier-check";
 import { validateFinishParts } from "@/lib/repairs/finish-parts-policy";
-import { EXTERNAL_PURCHASE_EDITABLE_STATUSES } from "@/lib/repairs/external-purchases";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createNotificationAction } from "@/lib/actions/notifications";
@@ -18,6 +17,7 @@ import { VENDOR_REACTIVATABLE_STATUS_IDS } from "@/lib/repairs/status-sets";
 import { WARRANTY_REJECTION_PREFIX } from "@/lib/repairs/warranty-rejection";
 
 class FinishValidationError extends Error {}
+class PartsChangedError extends FinishValidationError {}
 
 export async function finishRepairAction(formData: FormData) {
     let newImages: string[] = [];
@@ -41,8 +41,8 @@ export async function finishRepairAction(formData: FormData) {
             return { success: false, error: "Faltan datos requeridos" };
         }
 
-        const statusId = parseInt(statusIdRaw as string);
-        if (isNaN(statusId)) {
+        const statusId = Number(statusIdRaw);
+        if (!Number.isInteger(statusId)) {
             return { success: false, error: "ID de estado inválido" };
         }
 
@@ -59,9 +59,6 @@ export async function finishRepairAction(formData: FormData) {
                 startedAt: true,
                 finishedAt: true,
                 estimatedTime: true,
-                parts: {
-                    include: { sparePart: true }
-                }
             }
         });
 
@@ -71,12 +68,15 @@ export async function finishRepairAction(formData: FormData) {
             return { success: false, error: "No tienes asignada esta reparación" };
         }
 
+        if (repair.statusId !== REPAIR_STATUS.IN_PROGRESS) {
+            return { success: false, error: "La reparación ya no está en proceso. Actualizá la pantalla." };
+        }
+
         const allowedFinalStatuses = [
             REPAIR_STATUS.PAUSED,
             REPAIR_STATUS.OK,
             REPAIR_STATUS.NO_REPAIR,
             ...VENDOR_REACTIVATABLE_STATUS_IDS,
-            REPAIR_STATUS.DELIVERED,
         ];
         if (!allowedFinalStatuses.includes(statusId as (typeof allowedFinalStatuses)[number])) {
             return { success: false, error: "Estado final inválido" };
@@ -126,11 +126,12 @@ export async function finishRepairAction(formData: FormData) {
         dataToUpdate.hasSimCard = hasSimCard;
         dataToUpdate.hasMemoryCard = hasMemoryCard;
 
+        let returnCount = 0;
         const reminder = await db.$transaction(async tx => {
             const locked = await tx.repair.updateMany({
-                where: { id: repairId, assignedUserId: actor.id, statusId: repair.statusId, deviceImages: { equals: currentImages },
+                where: { id: repairId, assignedUserId: actor.id, statusId: REPAIR_STATUS.IN_PROGRESS, deviceImages: { equals: currentImages },
                     ...(rejectWarranty && { isWarranty: true }),
-                    AND: { statusId: { in: EXTERNAL_PURCHASE_EDITABLE_STATUSES } } },
+                },
                 data: { updatedAt: new Date() },
             });
             if (locked.count !== 1) throw new FinishValidationError("La reparación cambió o ya fue cerrada. Actualizá la pantalla.");
@@ -144,7 +145,25 @@ export async function finishRepairAction(formData: FormData) {
                 tx.repairExternalPurchase.count({ where: { repairId } }),
             ]);
             const partsError = validateFinishParts(statusId, formData.get("partsRequired"), (statusId === REPAIR_STATUS.NO_REPAIR ? 0 : localCount) + externalCount);
-            if (partsError) throw new FinishValidationError(partsError);
+            if (partsError) throw new PartsChangedError(partsError);
+            if (statusId === REPAIR_STATUS.NO_REPAIR || excludedParts.size > 0) {
+                const returned = await tx.repairPart.findMany({
+                    where: { repairId, ...(statusId !== REPAIR_STATUS.NO_REPAIR && { id: { in: [...excludedParts] } }) },
+                    select: { id: true, sparePartId: true, quantity: true, sparePart: { select: { name: true, sku: true } } },
+                });
+                if (statusId !== REPAIR_STATUS.NO_REPAIR && returned.length !== excludedParts.size) {
+                    throw new PartsChangedError("Los repuestos a devolver cambiaron. Revisá la lista actualizada.");
+                }
+                if (returned.length) {
+                    await tx.returnRequest.create({ data: {
+                        repairId, technicianId, technicianNote: `${diagnosis} (Devolución parcial de repuestos)`, status: "PENDING",
+                        partsSnapshot: returned.map(({ id, sparePartId, quantity, sparePart }) => ({
+                            id, sparePartId, quantity, name: sparePart.name, sku: sparePart.sku,
+                        })),
+                    } });
+                    returnCount = returned.length;
+                }
+            }
             await tx.repair.update({ where: { id: repairId }, data: dataToUpdate });
             if (rejectWarranty) {
                 await tx.repairObservation.create({ data: {
@@ -194,59 +213,8 @@ export async function finishRepairAction(formData: FormData) {
             }
         }
 
-        const returnPartIdsStr = formData.get("returnPartIds") as string;
-        let returnPartIds: string[] = [];
-        try {
-            if (returnPartIdsStr) {
-                returnPartIds = JSON.parse(returnPartIdsStr);
-            }
-        } catch (e) {
-            console.error("Error parsing returnPartIds", e);
-        }
-
-        if (statusId === REPAIR_STATUS.NO_REPAIR && repair.parts && repair.parts.length > 0) {
-            const allPartIds = repair.parts.map((part) => part.id);
-            returnPartIds = Array.from(new Set([...returnPartIds, ...allPartIds]));
-        }
-
-        if (returnPartIds.length > 0) {
-            let partsSnapshot: Array<{
-                id: string;
-                sparePartId: string;
-                quantity: number;
-                name: string;
-                sku: string;
-            }> = [];
-
-            if (repair.parts && Array.isArray(repair.parts)) {
-                try {
-                    partsSnapshot = repair.parts
-                        .filter((part) => returnPartIds.includes(part.id))
-                        .map((part) => {
-                            return {
-                                id: part.id,
-                                sparePartId: part.sparePartId,
-                                quantity: part.quantity,
-                                name: part.sparePart.name,
-                                sku: part.sparePart.sku
-                            };
-                        });
-                } catch (snapError) {
-                    console.error("Error creating parts snapshot:", snapError);
-                }
-            }
-
-            if (partsSnapshot.length > 0) {
-                await db.returnRequest.create({
-                    data: {
-                        repairId,
-                        technicianId,
-                        technicianNote: `${diagnosis} (Devolución parcial de repuestos)`,
-                        status: "PENDING",
-                        partsSnapshot: partsSnapshot
-                    } satisfies Prisma.ReturnRequestUncheckedCreateInput
-                });
-
+        if (returnCount) {
+            try {
                 const admins = await db.user.findMany({
                     where: { role: "ADMIN" },
                     select: { id: true }
@@ -258,11 +226,13 @@ export async function finishRepairAction(formData: FormData) {
                     createNotificationAction({
                         userId: admin.id,
                         title: "Nueva Devolución de Repuestos",
-                        message: `${techName} ha solicitado devolver ${partsSnapshot.length} repuestos de la reparación #${repair.ticketNumber}.`,
+                        message: `${techName} ha solicitado devolver ${returnCount} repuestos de la reparación #${repair.ticketNumber}.`,
                         type: "ACTION_REQUEST",
                         link: "/admin/returns"
                     })
                 ));
+            } catch (error) {
+                console.error("Error notifying admins of committed return:", error);
             }
         }
 
@@ -273,7 +243,13 @@ export async function finishRepairAction(formData: FormData) {
         return { success: true };
 
     } catch (error) {
-        if (!evidenceCommitted) await Promise.all(newImages.map(deleteRepairImageFile));
+        if (evidenceCommitted) {
+            console.error("Error refreshing the committed repair closure:", error);
+            return { success: true };
+        }
+        await Promise.all(newImages.map(deleteRepairImageFile));
+        if (error instanceof PartsChangedError) return { success: false, error: error.message, refreshParts: true };
+        if (error instanceof ModuleCatalogUnavailableError) return { success: false, error: error.message };
         console.error("Error finishing repair (CRITICAL):", error);
         return { success: false, error: error instanceof FinishValidationError || error instanceof RepairImageValidationError ? error.message : "Error al finalizar reparación" };
     }

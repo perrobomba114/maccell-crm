@@ -1,6 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { isModulePurchase, isScreenPart, modelMatches, supplierReminderPrefix } from "./module-supplier";
 
+export class ModuleCatalogUnavailableError extends Error {}
+
 export async function checkModuleSupplier(tx: Prisma.TransactionClient, repair: {
     id: string; ticketNumber: string; deviceModel: string; deviceBrand: string;
 }, technicianId: string, returned: string[], boughtModule: boolean) {
@@ -11,21 +13,23 @@ export async function checkModuleSupplier(tx: Prisma.TransactionClient, repair: 
     const externalOnly = boughtModule ? message : null;
     const assigned = await tx.repairPart.findMany({ where: { repairId: repair.id, id: { notIn: returned } },
         select: { sparePart: { select: { name: true, category: { select: { name: true } } } } } });
-    if (assigned.some(p => isScreenPart(p.sparePart.category?.name || p.sparePart.name))) return externalOnly;
+    if (assigned.some(p => isScreenPart(p.sparePart.name) || isScreenPart(p.sparePart.category?.name ?? ""))) return externalOnly;
 
-    const testParts = await tx.$queryRaw<{ descripcion: string; nota: string; fresh: boolean }[]>`
-        SELECT descripcion, coalesce(original->>'observaciones','') AS nota, actualizado >= now() - interval '36 hours' AS fresh
-        FROM catalogo_proveedores.ofertas WHERE proveedor='Módulo de prueba' AND categoria='modulos'`;
-    if (!testParts.length || testParts.some(row => !row.fresh) || !repair.deviceModel.trim()) {
-        throw new Error("No se pudo verificar el catálogo de módulos de prueba.");
-    }
     const matches = (name: string) => modelMatches(repair.deviceModel, repair.deviceBrand, name);
-    if (testParts.some(p => matches(p.descripcion) && !/no (?:da imagen|funciona|imagen|se reconoce el modelo)|sin imagen|flex cortado|quemado/i.test(p.nota))) return externalOnly;
     const local = await tx.$queryRaw<{ name: string }[]>`
         SELECT s.name FROM spare_parts s LEFT JOIN categories c ON c.id = s."categoryId"
         WHERE s."deletedAt" IS NULL AND (s."stockLocal" > 0 OR s."stockDepot" > 0)
           AND (coalesce(c.name, '') || ' ' || s.name) ~* '(^|[^a-z])(m[oó]dulos?|pantallas?|displays?|incell|amoled|oled|lcd)([^a-z]|$)'`;
     if (local.some(p => matches(p.name))) return externalOnly;
+
+    const testParts = await tx.$queryRaw<{ descripcion: string; nota: string; fresh: boolean }[]>`
+        SELECT descripcion, coalesce(original->>'observaciones','') AS nota, actualizado >= now() - interval '36 hours' AS fresh
+        FROM catalogo_proveedores.ofertas WHERE proveedor='Módulo de prueba' AND categoria='modulos'`;
+    if (testParts.some(p => p.fresh && matches(p.descripcion) && !/no (?:da imagen|funciona|imagen|se reconoce el modelo)|sin imagen|flex cortado|quemado/i.test(p.nota))) return externalOnly;
+    if (!testParts.length || testParts.some(row => !row.fresh) || !repair.deviceModel.trim()) {
+        if (boughtModule) return message;
+        throw new ModuleCatalogUnavailableError("No se pudo verificar el catálogo de módulos de prueba. Reintentá cuando esté actualizado.");
+    }
 
     const id = supplierReminderPrefix + repair.id;
     const inserted = await tx.repairObservation.createMany({ skipDuplicates: true,
