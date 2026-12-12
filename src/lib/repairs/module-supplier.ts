@@ -21,12 +21,24 @@ function words(value: string): string[] {
     return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
 }
 
+// Solo permitir identificar manualmente códigos de modelo, nunca otra pieza explícita.
+export function canIdentifyModule(description: string) {
+    const tokens = words(description);
+    return tokens.some(token => /[0-9]/.test(token)) &&
+        !tokens.some(token => /^(bater|bat$|flex|pin$|plac|carga|conect|camara|vidrio|tapa|funda|parlante|auricular|microfono|boton|sensor|adhesivo|templado|protector|marco|mica|lente|antena|huella|cable|carcasa)/.test(token));
+}
+
 // En compras externas el técnico también puede describir el módulo solo por su modelo.
 export function isModulePurchase(description: string, model: string, brand: string) {
-    if (isScreenPart(description)) return true;
+    if (isScreenPart(description)) return !/^(?:bater[ií]a|flex|protector|vidrio|templado|adhesivo)\b/i.test(description.trim());
     const prefixes = new Set(words(brand));
     if (prefixes.has("redmi") || prefixes.has("xiaomi") || prefixes.has("poco")) {
         prefixes.add("xiaomi");
+    }
+    const motorola = prefixes.has("motorola") || prefixes.has("moto");
+    if (motorola) {
+        prefixes.add("moto");
+        prefixes.add("motorola");
     }
     function modelName(value: string) {
         const tokens = words(value);
@@ -36,6 +48,14 @@ export function isModulePurchase(description: string, model: string, brand: stri
     const expected = modelName(model);
     const actual = modelName(description.replace(/\boriginal\s*$/i, ""));
     if (!expected) return false;
+    // El catálogo de módulos agrupa G15/E15/G05. Solo códigos completos, sin otras piezas ni variantes.
+    if (motorola && [/^(?:g15|e15|g05)(?:4g)?$/, /^(?:g04|g04s|g24|e14)(?:4g)?$/]
+        .some(group => group.test(expected) && group.test(actual))) return true;
+    if (prefixes.has("poco") || prefixes.has("xiaomi") || prefixes.has("redmi")) {
+        const pocoX3 = /^(?:poco)?x3(?:pro)?$/;
+        if (pocoX3.test(expected) && pocoX3.test(actual)) return true;
+        if (/^(?:poco)?c71$/.test(expected) && /^(?:xiaomi)?redmia5(?:4g)?$/.test(actual)) return true;
+    }
     if (prefixes.has("samsung") && /^(?:galaxy)?j4$/.test(expected) && /^(?:sm)?j400$/.test(actual)) return true;
     return actual === expected || (!/[45]g$/.test(expected) && actual.replace(/[45]g$/, "") === expected);
 }

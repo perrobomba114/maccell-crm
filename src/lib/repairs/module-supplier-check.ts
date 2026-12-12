@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { isModulePurchase, isScreenPart, modelMatches, supplierReminderPrefix } from "./module-supplier";
+import { canIdentifyModule, isModulePurchase, isScreenPart, modelMatches, supplierReminderPrefix } from "./module-supplier";
 
 export class ModuleCatalogUnavailableError extends Error {}
 
@@ -9,7 +9,10 @@ export async function checkModuleSupplier(tx: Prisma.TransactionClient, repair: 
     const purchases = await tx.repairExternalPurchase.findMany({ where: { repairId: repair.id },
         select: { description: true, supplier: true } });
     if (purchases.some(p => p.supplier.trim() && isModulePurchase(p.description, repair.deviceModel, repair.deviceBrand))) return null;
-    const message = `Reparación #${repair.ticketNumber}: no cargaste dónde compraste el módulo. Agregá el proveedor antes de finalizar.`;
+    const canSelect = purchases.some(p => p.supplier.trim() && canIdentifyModule(p.description));
+    const message = canSelect
+        ? "Si el módulo ya está cargado con otro código, elegí la compra en Origen del módulo. Si falta, agregala."
+        : `Reparación #${repair.ticketNumber}: no cargaste dónde compraste el módulo. Agregá el proveedor antes de finalizar.`;
     const externalOnly = boughtModule ? message : null;
     const assigned = await tx.repairPart.findMany({ where: { repairId: repair.id, id: { notIn: returned } },
         select: { sparePart: { select: { name: true, category: { select: { name: true } } } } } });
@@ -31,6 +34,7 @@ export async function checkModuleSupplier(tx: Prisma.TransactionClient, repair: 
         throw new ModuleCatalogUnavailableError("No se pudo verificar el catálogo de módulos de prueba. Reintentá cuando esté actualizado.");
     }
 
+    if (canSelect) return message;
     const id = supplierReminderPrefix + repair.id;
     const inserted = await tx.repairObservation.createMany({ skipDuplicates: true,
         data: [{ id, repairId: repair.id, userId: technicianId, content: message }] });

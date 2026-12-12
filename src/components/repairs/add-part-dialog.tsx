@@ -29,15 +29,15 @@ export function AddPartDialog({ repair, currentUserId, isOpen, onClose, onSaved,
 
     if (!repair) return null;
 
-    const handleConfirm = async () => {
-        if (selectedParts.length === 0 && externalPurchases.length === 0) {
+    const handleConfirm = async (purchases = externalPurchases) => {
+        if (selectedParts.length === 0 && purchases.length === 0) {
             toast.error("Seleccione al menos un repuesto.");
             return;
         }
 
         setIsLoading(true);
         try {
-            const result = await addPartToRepairAction(repair.id, currentUserId, selectedParts, externalPurchases);
+            const result = await addPartToRepairAction(repair.id, currentUserId, selectedParts, purchases);
 
             if (result.success) {
                 toast.success("Repuestos agregados correctamente.");
@@ -75,21 +75,21 @@ export function AddPartDialog({ repair, currentUserId, isOpen, onClose, onSaved,
                         onPartsChange={setSelectedParts}
                         hidePrice={true}
                     />
-                    <ExternalPurchaseEditor initialModule={initialModule} purchases={externalPurchases} onChange={setExternalPurchases} onEditingChange={setEditingPurchase} disabled={isLoading} />
+                    <ExternalPurchaseEditor onSave={handleConfirm} initialModule={initialModule} purchases={externalPurchases} onChange={setExternalPurchases} onEditingChange={setEditingPurchase} disabled={isLoading} />
                 </div>
 
                 <DialogFooter className="flex flex-row gap-2">
                     <Button variant="outline" onClick={onClose} disabled={isLoading} className="flex-1">
                         Cancelar
                     </Button>
-                    <Button
-                        onClick={handleConfirm}
-                        disabled={isLoading || editingPurchase || (selectedParts.length === 0 && externalPurchases.length === 0)}
+                    {!editingPurchase && <Button
+                        onClick={() => handleConfirm()}
+                        disabled={isLoading || (selectedParts.length === 0 && externalPurchases.length === 0)}
                         className="flex-1 font-bold"
                     >
                         {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Confirmar
-                    </Button>
+                        Guardar repuestos
+                    </Button>}
                 </DialogFooter>
             </DialogContent>
         </Dialog>
