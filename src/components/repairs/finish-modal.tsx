@@ -34,6 +34,7 @@ import type { RepairAccessType } from "@/lib/repairs/intake";
 import { AddPartDialog } from "./add-part-dialog";
 import { getFinishRepairParts } from "@/actions/repairs/finish-parts";
 
+import { canIdentifyModule, isModulePurchase, isScreenRepair, needsModuleCheck } from "@/lib/repairs/module-supplier";
 import { REPAIR_STATUS } from "@/lib/repairs/status";
 import { materializeRepairImageFiles } from "@/lib/repairs/client-image-files";
 
@@ -101,6 +102,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const [initialModule, setInitialModule] = useState<string>();
     const [showAddPart, setShowAddPart] = useState(false);
     const [boughtModule, setBoughtModule] = useState(false);
+    const [moduleSource, setModuleSource] = useState("");
     const [partsRevision, setPartsRevision] = useState(0);
     const [partsState, setPartsState] = useState<Awaited<ReturnType<typeof getFinishRepairParts>> | null>(null);
     const [partsError, setPartsError] = useState(false);
@@ -117,6 +119,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
         if (!isOpen) return;
         let active = true;
         setPartsState(null);
+        setModuleSource("");
         setPartsError(false);
         getFinishRepairParts(repair.id).then(result => {
             if (active) setPartsState(result);
@@ -126,7 +129,12 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const assignedParts = partsState?.parts ?? repair.parts ?? [];
 
     const usesLocalPart = Number(statusId) !== REPAIR_STATUS.NO_REPAIR && assignedParts.some(part => !partsToReturn.has(part.id));
-    const partsRequired = usesLocalPart || (partsState?.externalPurchases.length ?? 0) > 0;
+    const screenCheck = needsModuleCheck(Number(statusId), REPAIR_STATUS.OK,
+        isScreenRepair(repair.problemDescription ?? "", diagnosis), boughtModule);
+    const showSource = screenCheck && partsState && !partsState.externalPurchases.some(part =>
+        part.supplier.trim() && isModulePurchase(part.description, repair.deviceModel, repair.deviceBrand));
+    const candidates = partsState?.externalPurchases.filter(part => part.supplier.trim() && canIdentifyModule(part.description)) ?? [];
+    const partsRequired = (showSource && moduleSource === "customer") || usesLocalPart || (partsState?.externalPurchases.length ?? 0) > 0;
 
     const images = (repair.deviceImages || []).filter(isValidImg);
 
@@ -228,6 +236,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                 formData.set("warrantyReason", warrantyReason.trim());
             }
             formData.append("boughtModule", String(boughtModule));
+            if (showSource && moduleSource) formData.set("moduleSource", moduleSource);
             formData.append("partsRequired", String(partsRequired));
             formData.append("isWet", isWet.toString());
             formData.append("hasSimCard", hasSimCard.toString());
@@ -246,7 +255,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                     setPartsToReturn(new Set());
                     setPartsRevision(value => value + 1);
                 }
-                if (result.missingModuleSupplier) {
+                if (result.missingModuleSupplier && !candidates.length) {
                     setInitialModule(`Módulo ${repair.deviceModel}`);
                     setShowAddPart(true);
                 }
@@ -347,6 +356,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                             type="button"
                                             onClick={() => {
                                                 setStatusId(String(s.id));
+                                                setModuleSource("");
                                                 setBoughtModule(false);
                                             }}
                                             className={cn(
@@ -522,9 +532,27 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                     </label>}
                                     {partsState ? <ul className="text-xs text-slate-300 space-y-1">
                                         {assignedParts.map(part => <li key={part.id}>Local: {part.sparePart?.name}</li>)}
-                                        {partsState.externalPurchases.map(part => <li key={part.id}>Externo: {part.description} · {part.supplier}</li>)}
+                                        {partsState.externalPurchases.map(part => <li key={part.id}>Externo: {part.description} · {part.supplier}
+                                            {part.supplier.trim() && isModulePurchase(part.description, repair.deviceModel, repair.deviceBrand) && (
+                                                <span className="ml-2 inline-flex items-center gap-1 text-emerald-300"><CheckCircle2 className="size-3" />Módulo registrado</span>
+                                            )}
+                                        </li>)}
                                         {assignedParts.length + partsState.externalPurchases.length === 0 && <li>Sin repuestos asignados.</li>}
                                     </ul> : <p className="text-xs text-amber-300">{partsError ? "No se pudieron cargar los repuestos." : "Verificando repuestos…"}</p>}
+                                    {showSource && (!boughtModule || candidates.length > 0) && (
+                                        <label className="block space-y-1 text-sm text-slate-200">
+                                            <span>Origen del módulo</span>
+                                            <select value={moduleSource} onChange={event => setModuleSource(event.target.value)}
+                                                disabled={isLoading} className="block w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2">
+                                                <option value="">Verificar automáticamente</option>
+                                                {candidates.map(p => <option key={p.id} value={p.id}>Usé {p.description} · {p.supplier}</option>)}
+                                                {!boughtModule && <option value="customer">El cliente trajo el módulo</option>}
+                                            </select>
+                                            <span className="block text-xs text-slate-400">{moduleSource === "customer"
+                                                ? "Queda registrado en el historial sin generar una compra."
+                                                : "Si ya lo cargaste con otro código, elegí la compra existente. No la dupliques."}</span>
+                                        </label>
+                                    )}
                                     {partsError && <Button variant="outline" onClick={() => setPartsRevision(value => value + 1)}>Reintentar</Button>}
                                     <Button type="button" variant="outline" disabled={isLoading || isEnhancing} onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuesto del local o externo</Button>
                                 </div>
