@@ -20,7 +20,7 @@ const bundled = build({
     } }],
 });
 
-async function harness(options: { statusId?: number; failReturn?: boolean; isWarranty?: boolean; role?: string; local?: number; external?: number; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
+async function harness(options: { statusId?: number; failReturn?: boolean; isWarranty?: boolean; role?: string; local?: number; localName?: string; external?: number; description?: string; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
     const notifications: { userId: string; title: string; message: string; link: string }[] = [];
     const writes: string[] = [];
     const deletedImages: string[] = [];
@@ -29,19 +29,21 @@ async function harness(options: { statusId?: number; failReturn?: boolean; isWar
     const lockConditions: unknown[] = [];
     const db = {
         repair: {
-            findUnique: async () => ({ id: "repair", assignedUserId: "tech", statusId: options.statusId ?? 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: "vendor" }),
+            findUnique: async () => ({ deviceModel: "G15", deviceBrand: "Motorola", id: "repair", assignedUserId: "tech", statusId: options.statusId ?? 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: "vendor" }),
             updateMany: async (query: { where: unknown }) => { lockConditions.push(query.where); return { count: options.lock ?? 1 }; },
             update: async ({ data }: { data: { isWarranty?: boolean } }) => { updates.push(data); writes.push("repair"); },
         },
         repairPart: {
             count: async () => options.local ?? 0,
-            findMany: async () => options.local ? [{ id: "p", sparePartId: "s", quantity: 1, sparePart: { name: "Conector", sku: "S" } }] : [],
+            findMany: async () => options.local ? [{ id: "p", sparePartId: "s", quantity: 1, sparePart: { name: options.localName ?? "Conector", sku: "S" } }] : [],
         },
         returnRequest: { create: async () => {
             if (options.failReturn) throw new Error("Return unavailable");
             writes.push("return");
         } },
-        repairExternalPurchase: { count: async () => options.external ?? 0 },
+        repairExternalPurchase: {
+            findMany: async () => options.external ? [{ id: "purchase", description: options.description ?? "XT2521", supplier: "VG" }] : [],
+            count: async () => options.external ?? 0 },
         repairObservation: { create: async ({ data }: { data: { content: string; userId: string } }) => { observations.push(data); writes.push("decision"); } },
         notification: { create: async ({ data }: { data: typeof notifications[number] }) => { notifications.push(data); } },
         user: { findUnique: async () => ({ name: "Técnico" }), findMany: async () => [] },
@@ -165,4 +167,31 @@ test("si falla la devolución de un no reparado se descartan las fotos nuevas y 
     assert.equal((await h.submit("false", { statusId: "6" })).success, false);
     assert.deepEqual(h.writes, []);
     assert.deepEqual(h.deletedImages, uploadedImages);
+});
+
+test("el módulo aportado por el cliente queda en el historial sin compra ni consumo", async () => {
+    const h = await harness();
+    assert.ok((await h.submit("true", { diagnosis: "Cambio de pantalla", moduleSource: "customer" })).success);
+    assert.deepEqual(h.writes, ["repair", "decision"]);
+    assert.match(h.observations[0].content, /cliente/);
+    assert.equal((await h.submit("true", { diagnosis: "Cambio de pantalla", moduleSource: "customer", boughtModule: "true" })).success, false);
+});
+
+test("el técnico puede identificar una compra del ticket por ID pero no una batería ni una compra ajena", async () => {
+    const fields = { diagnosis: "Cambio de pantalla", moduleSource: "purchase" };
+    const h = await harness({ external: 1 });
+    assert.ok((await h.submit("true", fields)).success);
+    assert.match(h.observations[0].content, /XT2521/);
+    assert.equal((await h.submit("true", { ...fields, moduleSource: "otro" })).success, false);
+    const battery = await harness({ external: 1, description: "Batería G15" });
+    assert.equal((await battery.submit("true", fields)).success, false);
+    assert.deepEqual(battery.writes, []);
+});
+
+test("un módulo local retenido impide declarar el mismo módulo como aportado por el cliente", async () => {
+    const h = await harness({ local: 1, localName: "Módulo G15" });
+    const result = await h.submit("true", { diagnosis: "Cambio de pantalla", moduleSource: "customer" });
+    assert.equal(result.success, false);
+    assert.match(result.error ?? "", /local asignado/);
+    assert.deepEqual(h.writes, []);
 });

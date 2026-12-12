@@ -101,3 +101,28 @@ test("describir el daño de pantalla en el informe de una reparación de carga n
     assert.equal(isScreenRepair(ingreso, "Se reparó la placa de carga. Pantalla dañada al ingreso."), false);
     assert.equal(isScreenRepair(ingreso, "Se cambió el display"), true);
 });
+
+test("el G15 reconoce el módulo G05 de Mobil Rep sin volver a cargar la compra", async () => {
+    const tx = {
+        repairExternalPurchase: { findMany: async () => [{ description: "g05", supplier: "Mobil Rep" }] },
+    } as unknown as Prisma.TransactionClient;
+    assert.equal(await checkModuleSupplier(tx, {
+        id: "test", ticketNumber: "MAC1-TEST", deviceModel: "G15", deviceBrand: "Motorola ",
+    }, "tecnico", [], false), null);
+    assert.ok(isModulePurchase("Moto E15 original", "Moto G15", "Motorola"));
+    for (const other of ["Batería G05", "flex de pantalla G05", "flex G05", "G05 Pro", "G5", "G050"]) {
+        assert.equal(isModulePurchase(other, "G15", "Motorola"), false);
+    }
+    assert.equal(isModulePurchase("g05", "G15 Power", "Motorola"), false);
+    assert.equal(isModulePurchase("g05", "G15", "Otra marca"), false);
+});
+
+test("acepta códigos compartidos del catálogo solo dentro de su familia", () => {
+    assert.ok(isModulePurchase("g04", "G24", "Motorola"));
+    assert.ok(isModulePurchase("poco x3", "POCO X3 PRO", "Xiaomi"));
+    assert.ok(isModulePurchase("redmi a5", "C71", "Poco "));
+    assert.equal(isModulePurchase("Batería g04", "G24", "Motorola"), false);
+    assert.equal(isModulePurchase("g04", "G15", "Motorola"), false);
+    assert.equal(isModulePurchase("redmi a5", "C71", "Realme"), false);
+    assert.equal(isModulePurchase("poco x3", "POCO X3 GT", "Xiaomi"), false);
+});

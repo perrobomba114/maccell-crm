@@ -10,9 +10,10 @@ import { formatInTimeZone } from "date-fns-tz";
 import { TIMEZONE } from "@/lib/date-utils";
 import { toast } from "sonner";
 
-export function ExternalPurchaseEditor({ purchases, onChange, onEditingChange, initialModule, disabled = false }: {
+export function ExternalPurchaseEditor({ purchases, onChange, onSave, onEditingChange, initialModule, disabled = false }: {
     purchases: ExternalPurchaseInput[];
     onChange: (purchases: ExternalPurchaseInput[]) => void;
+    onSave?: (purchases: ExternalPurchaseInput[]) => Promise<void>;
     disabled?: boolean;
     initialModule?: string;
     onEditingChange: (editing: boolean) => void;
@@ -27,10 +28,13 @@ export function ExternalPurchaseEditor({ purchases, onChange, onEditingChange, i
     const [receipt, setReceipt] = useState("");
     const [purchasedAt, setPurchasedAt] = useState(() => formatInTimeZone(new Date(), TIMEZONE, "yyyy-MM-dd"));
 
-    function addPurchase() {
+    function addPurchase(save = false) {
         const parsed = externalPurchaseSchema.safeParse({ requestId: crypto.randomUUID(), description, supplier: supplier === "OTROS" ? otherSupplier : supplier, quantity: Number(quantity), unitCost, purchasedAt, receipt });
         if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
-        onChange([...purchases, parsed.data]);
+        const next = [...purchases, parsed.data];
+        // Conservar el mismo requestId en la lista si hay que reintentar el guardado.
+        onChange(next);
+        if (save) void onSave?.(next);
         setDescription(""); setSupplier(""); setOtherSupplier(""); setUnitCost(""); setQuantity("1"); setReceipt(""); setOpen(false); onEditingChange(false);
     }
 
@@ -63,8 +67,9 @@ export function ExternalPurchaseEditor({ purchases, onChange, onEditingChange, i
             </div>
             <div className="space-y-1"><Label htmlFor={`${id}-date`}>Fecha de compra</Label><Input id={`${id}-date`} type="date" value={purchasedAt} onChange={e => setPurchasedAt(e.target.value)} /></div>
             <div className="space-y-1"><Label htmlFor={`${id}-receipt`}>Comprobante / referencia (opcional)</Label><Input id={`${id}-receipt`} value={receipt} maxLength={160} onChange={e => setReceipt(e.target.value)} /></div>
-            <p className="text-xs text-muted-foreground">Agregá la compra a la lista y confirmá el diálogo para guardarla.</p>
-            <div className="flex gap-2"><Button type="button" variant="outline" onClick={() => { setOpen(false); onEditingChange(false); }}>Cancelar carga</Button><Button type="button" onClick={addPurchase}>Agregar a la lista</Button></div>
+            {!onSave && <p className="text-xs text-muted-foreground">Agregá la compra a la lista y confirmá el diálogo para guardarla.</p>}
+            {onSave && <Button type="button" className="w-full" onClick={() => addPurchase(true)}>Guardar repuestos</Button>}
+            <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => { setOpen(false); onEditingChange(false); }}>Cancelar carga</Button><Button type="button" variant={onSave ? "outline" : "default"} onClick={() => addPurchase()}>{onSave ? "Sumar a la lista sin guardar" : "Agregar a la lista"}</Button></div>
         </div> : <Button type="button" variant="outline" className="w-full border-dashed" disabled={purchases.length >= 20} onClick={() => { setOpen(true); onEditingChange(true); }}><Plus className="mr-2 h-4 w-4" />Agregar compra externa</Button>}
     </fieldset>;
 }
