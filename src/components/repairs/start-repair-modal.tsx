@@ -1,5 +1,7 @@
 "use client";
 
+import { PreviousDiagnosis } from "./previous-diagnosis";
+
 import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -140,6 +142,8 @@ export function StartRepairModal({ repair, currentUserId, isOpen, onClose }: Sta
                             {repair.problemDescription || "Sin diagnóstico inicial registrado."}
                         </p>
                     </div>
+
+                    <PreviousDiagnosis diagnosis={repair.diagnosis} />
 
                     {/* Verified Reception Summary (Pattern, PIN, Sim, Memory) */}
                     <RepairIntakeSummary

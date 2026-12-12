@@ -1,5 +1,7 @@
 "use client";
 
+import { PreviousDiagnosis } from "./previous-diagnosis";
+
 import { useState } from "react";
 import { ExternalPurchaseEditor } from "./external-purchase-editor";
 import type { ExternalPurchaseInput } from "@/lib/repairs/external-purchases";
@@ -22,6 +24,7 @@ type TakeRepair = {
     customer: { name: string; phone?: string | null };
     deviceBrand: string;
     deviceModel: string;
+    diagnosis?: string | null;
     problemDescription: string;
     deviceImages?: string[];
     accessType?: RepairAccessType | null;
@@ -114,6 +117,8 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
                         <p className="text-muted-foreground font-semibold text-[10px] uppercase tracking-wider mb-1">PROBLEMA / FALLA</p>
                         <p className="font-medium text-sm leading-relaxed">{repair.problemDescription}</p>
                     </div>
+
+                    <PreviousDiagnosis diagnosis={repair.diagnosis} />
 
                     <RepairIntakeSummary
                         accessType={repair.accessType}

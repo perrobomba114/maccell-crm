@@ -133,6 +133,11 @@ export function ActiveRepairRow({
                     <span className="truncate text-xs sm:text-sm font-bold text-white uppercase italic" title={`${repair.deviceBrand} ${repair.deviceModel}`}>
                         {repair.deviceBrand} {repair.deviceModel}
                     </span>
+                    {showIssueSummary && repair.diagnosis?.trim() && (
+                        <span className="mt-1 line-clamp-2 whitespace-normal text-xs text-blue-600 dark:text-blue-300 [overflow-wrap:anywhere]" title={repair.diagnosis}>
+                            <strong>Diagnóstico anterior</strong> · {repair.diagnosis}
+                        </span>
+                    )}
                     {showIssueSummary && repair.problemDescription && (
                         <span className="mt-0.5 block max-w-[150px] truncate text-[9px] text-muted-foreground" title={repair.problemDescription}>
                             {repair.problemDescription}
