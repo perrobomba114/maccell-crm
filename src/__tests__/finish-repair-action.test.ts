@@ -20,16 +20,19 @@ const bundled = build({
     } }],
 });
 
-async function harness(options: { statusId?: number; failReturn?: boolean; isWarranty?: boolean; role?: string; local?: number; localName?: string; external?: number; description?: string; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
+async function harness(options: { previousDiagnosis?: string; statusId?: number; failReturn?: boolean; isWarranty?: boolean; role?: string; local?: number; localName?: string; external?: number; description?: string; lock?: number; uploadError?: boolean; uploadedImages?: string[] } = {}) {
     const notifications: { userId: string; title: string; message: string; link: string }[] = [];
     const writes: string[] = [];
     const deletedImages: string[] = [];
     const observations: { content: string; userId: string }[] = [];
-    const updates: { isWarranty?: boolean }[] = [];
+    const updates: { isWarranty?: boolean; diagnosis?: string }[] = [];
     const lockConditions: unknown[] = [];
     const db = {
         repair: {
-            findUnique: async () => ({ deviceModel: "G15", deviceBrand: "Motorola", id: "repair", assignedUserId: "tech", statusId: options.statusId ?? 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: "vendor" }),
+            findUnique: async () => ({
+                diagnosis: options.previousDiagnosis ?? null,
+                statusHistory: options.previousDiagnosis ? [{ userId: "original-tech" }] : [],
+                deviceModel: "G15", deviceBrand: "Motorola", id: "repair", assignedUserId: "tech", statusId: options.statusId ?? 3, isWarranty: options.isWarranty ?? false, parts: [], deviceImages: [], ticketNumber: "TEST", userId: "vendor" }),
             updateMany: async (query: { where: unknown }) => { lockConditions.push(query.where); return { count: options.lock ?? 1 }; },
             update: async ({ data }: { data: { isWarranty?: boolean } }) => { updates.push(data); writes.push("repair"); },
         },
@@ -111,7 +114,7 @@ test("finish cleans uploaded evidence if the repair changed before commit", asyn
     assert.deepEqual(h.writes, []);
     assert.deepEqual(h.deletedImages, uploadedImages);
     assert.deepEqual(h.lockConditions[0], {
-        id: "repair", assignedUserId: "tech", statusId: 3, deviceImages: { equals: [] },
+        id: "repair", assignedUserId: "tech", statusId: 3, deviceImages: { equals: [] }, diagnosis: null,
     });
 });
 
@@ -194,4 +197,25 @@ test("un módulo local retenido impide declarar el mismo módulo como aportado p
     assert.equal(result.success, false);
     assert.match(result.error ?? "", /local asignado/);
     assert.deepEqual(h.writes, []);
+});
+
+test("al cerrar una reparación reactivada conserva el diagnóstico original separado del trabajo nuevo", async () => {
+    const previousDiagnosis = "Falla intermitente.\nSe requiere autorización.";
+    const h = await harness({ previousDiagnosis });
+    const diagnosis = "Se reparó el conector y se verificó la carga.";
+    assert.ok((await h.submit("false", { diagnosis })).success);
+    assert.equal(h.updates[0].diagnosis, diagnosis);
+    assert.deepEqual(h.observations.filter(note => note.content.includes(previousDiagnosis)), [{
+        repairId: "repair", userId: "original-tech", content: "Diagnóstico técnico anterior\n" + previousDiagnosis,
+    }]);
+});
+
+test("no repite el diagnóstico si el informe no cambió ni lo archiva en un cierre rechazado", async () => {
+    const previousDiagnosis = "Sin cambios";
+    const h = await harness({ previousDiagnosis });
+    assert.ok((await h.submit("false", { diagnosis: previousDiagnosis })).success);
+    assert.equal(h.observations.length, 1);
+    const stale = await harness({ previousDiagnosis, lock: 0 });
+    assert.equal((await stale.submit("false")).success, false);
+    assert.deepEqual(stale.observations, []);
 });

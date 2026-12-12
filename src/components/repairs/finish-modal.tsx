@@ -1,5 +1,7 @@
 "use client";
 
+import { PreviousDiagnosis } from "./previous-diagnosis";
+
 import { useEffect, useId, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -50,6 +52,7 @@ type FinishRepair = {
     ticketNumber: string;
     deviceBrand: string;
     deviceModel: string;
+    diagnosis?: string | null;
     problemDescription?: string | null;
     customer?: {
         name?: string | null;
@@ -418,6 +421,8 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                         {repair.problemDescription || "Sin descripción de falla registrada."}
                                     </p>
                                 </div>
+
+                                <PreviousDiagnosis diagnosis={repair.diagnosis} />
 
                                 {/* Verified Reception (PIN, Pattern, SIM, Memory) */}
                                 <FinishRepairIntakeCheck

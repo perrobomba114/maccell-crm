@@ -55,6 +55,17 @@ export async function finishRepairAction(formData: FormData) {
                 assignedUserId: true,
                 userId: true,
                 statusId: true,
+                diagnosis: true,
+                statusHistory: {
+                    where: {
+                        fromStatusId: REPAIR_STATUS.IN_PROGRESS,
+                        toStatusId: { in: [REPAIR_STATUS.PAUSED, ...VENDOR_REACTIVATABLE_STATUS_IDS] },
+                        user: { role: "TECHNICIAN" },
+                    },
+                    orderBy: { createdAt: "desc" },
+                    take: 1,
+                    select: { userId: true },
+                },
                 deviceImages: true,
                 startedAt: true,
                 finishedAt: true,
@@ -129,7 +140,7 @@ export async function finishRepairAction(formData: FormData) {
         let returnCount = 0;
         const reminder = await db.$transaction(async tx => {
             const locked = await tx.repair.updateMany({
-                where: { id: repairId, assignedUserId: actor.id, statusId: REPAIR_STATUS.IN_PROGRESS, deviceImages: { equals: currentImages },
+                where: { id: repairId, assignedUserId: actor.id, statusId: REPAIR_STATUS.IN_PROGRESS, deviceImages: { equals: currentImages }, diagnosis: repair.diagnosis,
                     ...(rejectWarranty && { isWarranty: true }),
                 },
                 data: { updatedAt: new Date() },
@@ -191,6 +202,14 @@ export async function finishRepairAction(formData: FormData) {
                     } });
                     returnCount = returned.length;
                 }
+            }
+            // Mantener el informe público actual separado del historial interno.
+            if (repair.diagnosis?.trim() && repair.diagnosis.trim() !== diagnosis.trim()) {
+                await tx.repairObservation.create({ data: {
+                    repairId,
+                    userId: repair.statusHistory[0]?.userId ?? null,
+                    content: `Diagnóstico técnico anterior\n${repair.diagnosis}`,
+                } });
             }
             await tx.repair.update({ where: { id: repairId }, data: dataToUpdate });
             if (rejectWarranty) {

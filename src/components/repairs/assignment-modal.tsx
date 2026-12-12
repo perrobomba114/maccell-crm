@@ -1,5 +1,7 @@
 "use client";
 
+import { PreviousDiagnosis } from "./previous-diagnosis";
+
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -16,7 +18,15 @@ import { SparePartSelector, SparePartItem } from "./spare-part-selector";
 import { cn } from "@/lib/utils";
 
 interface AssignmentModalProps {
-    repair: any;
+    repair: {
+        id: string;
+        ticketNumber: string;
+        promisedAt?: string | Date | null;
+        deviceBrand: string;
+        deviceModel: string;
+        problemDescription?: string | null;
+        diagnosis?: string | null;
+    };
     currentUserId: string;
     isOpen: boolean;
     onClose: () => void;
@@ -25,8 +35,6 @@ interface AssignmentModalProps {
 const TIME_PRESETS = [15, 30, 45, 60, 90];
 
 export function AssignmentModal({ repair, currentUserId, isOpen, onClose }: AssignmentModalProps) {
-    if (!repair) return null;
-
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [estimatedTime, setEstimatedTime] = useState<string>("30");
@@ -77,7 +85,7 @@ export function AssignmentModal({ repair, currentUserId, isOpen, onClose }: Assi
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[490px] p-0 overflow-hidden border border-slate-800/80 bg-slate-950 shadow-2xl rounded-2xl custom-scrollbar">
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[490px] p-0 overflow-x-hidden border border-slate-800/80 bg-slate-950 shadow-2xl rounded-2xl custom-scrollbar">
                 
                 {/* Header: Dark Glassmorphic with Blue Neon Accents */}
                 <DialogHeader className="p-5 sm:p-6 bg-gradient-to-b from-blue-500/10 via-slate-900/80 to-slate-950 border-b border-slate-800 relative overflow-hidden text-left">
@@ -159,6 +167,8 @@ export function AssignmentModal({ repair, currentUserId, isOpen, onClose }: Assi
                             {repair.problemDescription || "Sin diagnóstico inicial registrado."}
                         </p>
                     </div>
+
+                    <PreviousDiagnosis diagnosis={repair.diagnosis} />
 
                     {/* Time Configurator Card */}
                     <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3.5">
