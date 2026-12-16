@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
-  "generado": "2026-12-12",
-  "commit": "fa4849c",
+  "generado": "2026-12-16",
+  "commit": "f4094df",
   "resumen": [
     [
       "lenguaje",
@@ -1646,7 +1646,7 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11794,
+      "lineas": 11803,
       "nArchivos": 199,
       "rutas": [
         "src/__tests__/",
