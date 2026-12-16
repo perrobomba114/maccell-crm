@@ -48,8 +48,8 @@ export function isModulePurchase(description: string, model: string, brand: stri
     const expected = modelName(model);
     const actual = modelName(description.replace(/\boriginal\s*$/i, ""));
     if (!expected) return false;
-    // El catálogo de módulos agrupa G15/E15/G05. Solo códigos completos, sin otras piezas ni variantes.
-    if (motorola && [/^(?:g15|e15|g05)(?:4g)?$/, /^(?:g04|g04s|g24|e14)(?:4g)?$/]
+    // Grupos de módulos compatibles. Solo códigos completos, sin otras piezas ni variantes.
+    if (motorola && [/^(?:e7|e7ipower)(?:4g)?$/, /^(?:g15|e15|g05)(?:4g)?$/, /^(?:g04|g04s|g24|e14)(?:4g)?$/]
         .some(group => group.test(expected) && group.test(actual))) return true;
     if (prefixes.has("poco") || prefixes.has("xiaomi") || prefixes.has("redmi")) {
         const pocoX3 = /^(?:poco)?x3(?:pro)?$/;

@@ -126,3 +126,12 @@ test("acepta códigos compartidos del catálogo solo dentro de su familia", () =
     assert.equal(isModulePurchase("redmi a5", "C71", "Realme"), false);
     assert.equal(isModulePurchase("poco x3", "POCO X3 GT", "Xiaomi"), false);
 });
+
+test("Motorola E7 y E7i Power reconocen la misma compra de módulo", () => {
+    assert.ok(isModulePurchase("E7", "E7I POWER ", "Motorola "));
+    assert.ok(isModulePurchase("Moto E7i Power original", "E7", "Moto"));
+    for (const other of ["E7 Plus", "E7 Power", "Batería E7", "E70"]) {
+        assert.equal(isModulePurchase(other, "E7i Power", "Motorola"), false);
+    }
+    assert.equal(isModulePurchase("E7", "E7i Power", "Otra marca"), false);
+});
