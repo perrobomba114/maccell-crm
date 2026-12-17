@@ -1,11 +1,11 @@
 {
   "proyecto": "MACCELL CRM",
-  "generado": "2026-12-12",
-  "commit": "fa4849c",
+  "generado": "2026-12-17",
+  "commit": "1bf638b",
   "resumen": [
     [
       "lenguaje",
-      "TypeScript 89% · Python 6% · JavaScript 1%"
+      "TypeScript 89% · Python 7% · JavaScript 1%"
     ],
     [
       "base",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "901"
+      "904"
     ],
     [
       "lineas",
-      "90.920"
+      "91.092"
     ],
     [
       "endpoints",
@@ -310,7 +310,7 @@
         "src/components/vendor"
       ],
       "color": "azul",
-      "lineas": 5594,
+      "lineas": 5585,
       "nArchivos": 50,
       "rutas": [
         "src/app/vendor/",
@@ -465,7 +465,7 @@
         "src/app/layout.tsx"
       ],
       "color": "azul",
-      "lineas": 17442,
+      "lineas": 17473,
       "nArchivos": 125,
       "rutas": [
         "src/components/",
@@ -678,7 +678,7 @@
         "src/lib/repairs/status-sets.ts"
       ],
       "color": "verde",
-      "lineas": 3716,
+      "lineas": 3722,
       "nArchivos": 44,
       "rutas": [
         "src/actions/repairs/",
@@ -915,8 +915,8 @@
         "src/lib/actions/admin-invoice-persistence.ts"
       ],
       "color": "gris",
-      "lineas": 3230,
-      "nArchivos": 39,
+      "lineas": 3236,
+      "nArchivos": 40,
       "rutas": [
         "src/lib/"
       ],
@@ -1564,8 +1564,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1646,8 +1646,8 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11794,
-      "nArchivos": 199,
+      "lineas": 11835,
+      "nArchivos": 200,
       "rutas": [
         "src/__tests__/",
         "scripts/tests/",

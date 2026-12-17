@@ -29,18 +29,19 @@ type ExpenseBranchOption = {
 };
 
 type ExpensesFilterProps = {
+    defaultDate?: string;
     branches?: ExpenseBranchOption[];
     currentBranchId?: string;
 };
 
-export function ExpensesFilter({ branches = [], currentBranchId }: ExpensesFilterProps) {
+export function ExpensesFilter({ branches = [], currentBranchId, defaultDate }: ExpensesFilterProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
 
     // Default to today if no date params
-    const dateParam = searchParams.get("date");
+    const dateParam = searchParams.get("date") || defaultDate;
     let date: Date | undefined;
 
     if (dateParam) {
