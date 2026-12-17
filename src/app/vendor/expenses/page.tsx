@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { vendorExpenseDate } from "@/lib/vendor-expense-date";
 import { getUserData } from "@/actions/get-user";
 import { redirect } from "next/navigation";
 import { getExpensesAction } from "@/actions/admin-expenses";
@@ -6,7 +6,7 @@ import { ExpensesTable } from "@/components/expenses/expenses-table";
 import { ExpensesFilter } from "@/components/expenses/expenses-filter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DollarSign, Receipt, Banknote, Calendar } from "lucide-react";
+import { Receipt, Banknote, Calendar } from "lucide-react";
 
 export const revalidate = 60;
 
@@ -17,16 +17,7 @@ export default async function VendorExpensesPage(props: {
     const user = await getUserData();
     if (!user) redirect("/");
 
-    // Default to Today if no date AND not explicitly viewing all
-    // Vendors should primarily see their daily activity
-    const isViewAll = searchParams.view === "all";
-
-    // If no date provided and not viewing all, use today's date for the query
-    // BUT DO NOT REDIRECT. This allows the page to load immediately.
-    const date = isViewAll
-        ? undefined
-        : (searchParams.date || new Date().toISOString().split('T')[0]);
-
+    const date = vendorExpenseDate(searchParams);
     const page = parseInt(searchParams.page || "1");
 
     // Fetch expenses filtered by the current user's ID
@@ -55,7 +46,7 @@ export default async function VendorExpensesPage(props: {
                             </div>
                         </div>
                         {/* Reusing ExpensesFilter */}
-                        <ExpensesFilter />
+                        <ExpensesFilter defaultDate={date} />
                     </div>
                 </div>
 
