@@ -82,6 +82,7 @@ test("invalid evidence prevents finishing and DB failure cleans newly uploaded f
         form.set("technicianId", "tech-a");
         form.set("statusId", String(status.REPAIR_STATUS.OK));
         form.set("diagnosis", "Reparación verificada");
+        form.set("moduleSource", "none");
         form.set("partsRequired", "false");
         form.append("images", new File(["corrupt"], "camera.jpg", { type: "image/jpeg" }));
         const rejected = await finish(form);
@@ -123,6 +124,7 @@ test("cierra un trabajo de carga con dos fotos aunque el ingreso mencione pantal
     form.set("technicianId", "tech-a");
     form.set("statusId", String(status.REPAIR_STATUS.OK));
     form.set("diagnosis", "Se reparó la placa de carga");
+    form.set("moduleSource", "none");
     form.set("partsRequired", "false");
     for (const name of ["antes.heic", "despues.heic"]) {
         form.append("images", new File([bytes], name, { type: "image/heic" }));

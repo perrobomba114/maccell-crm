@@ -60,7 +60,7 @@ async function harness(options: { previousDiagnosis?: string; statusId?: number;
     });
     const submit = async (partsRequired?: string, fields: Record<string, string> = {}) => {
         const form = new FormData();
-        for (const [key, value] of Object.entries({ repairId: "repair", technicianId: "tech", statusId: "5", diagnosis: "Informe de prueba", ...fields })) form.set(key, value);
+        for (const [key, value] of Object.entries({ repairId: "repair", technicianId: "tech", statusId: "5", diagnosis: "Informe de prueba", ...((fields.statusId ?? "5") === "5" ? { moduleSource: "none" } : {}), ...fields })) form.set(key, value);
         if (partsRequired !== undefined) form.set("partsRequired", partsRequired);
         return testModule.exports.finishRepairAction(form);
     };
@@ -218,4 +218,24 @@ test("no repite el diagnóstico si el informe no cambió ni lo archiva en un cie
     const stale = await harness({ previousDiagnosis, lock: 0 });
     assert.equal((await stale.submit("false")).success, false);
     assert.deepEqual(stale.observations, []);
+});
+
+test("MAC1 1903 permite jumper sin compra aunque el informe recomiende cambiar la pantalla", async () => {
+    const h = await harness();
+    const diagnosis = "Se hizo jumper. Se recomienda cambio de módulo por vidrio trizado.";
+    assert.equal((await h.submit("false", { diagnosis, moduleSource: "none" })).success, true);
+    assert.match(h.observations[0].content, /no (se )?reemplazó el módulo/i);
+    assert.match(h.observations[0].content, /no requiere repuestos/);
+});
+
+test("OK exige decisión, stock retenido o compra identificada según el origen", async () => {
+    const h = await harness();
+    for (const moduleSource of ["", "local", "ajeno"]) {
+        assert.equal((await h.submit("false", { moduleSource })).success, false);
+    }
+    assert.deepEqual(h.writes, []);
+    const local = await harness({ local: 1, localName: "Módulo A05" });
+    assert.ok((await local.submit("true", { moduleSource: "local" })).success);
+    const external = await harness({ external: 1, description: "Módulo A05" });
+    assert.ok((await external.submit("true", { moduleSource: "purchase" })).success);
 });

@@ -8,3 +8,9 @@ export function validateFinishParts(statusId: number, requirement: unknown, assi
     }
     return null;
 }
+
+export function finishPartsDecision(statusId: number, hasParts: boolean, withoutParts: boolean) {
+    const checkParts = statusId !== REPAIR_STATUS.PAUSED;
+    const partsRequired = hasParts || (checkParts && !withoutParts);
+    return { checkParts, partsRequired, missingParts: checkParts && partsRequired && !hasParts };
+}

@@ -36,7 +36,8 @@ import type { RepairAccessType } from "@/lib/repairs/intake";
 import { AddPartDialog } from "./add-part-dialog";
 import { getFinishRepairParts } from "@/actions/repairs/finish-parts";
 
-import { canIdentifyModule, isModulePurchase, isScreenRepair, needsModuleCheck } from "@/lib/repairs/module-supplier";
+import { canIdentifyModule, isModulePurchase, isScreenRepair } from "@/lib/repairs/module-supplier";
+import { finishPartsDecision } from "@/lib/repairs/finish-parts-policy";
 import { REPAIR_STATUS } from "@/lib/repairs/status";
 import { materializeRepairImageFiles } from "@/lib/repairs/client-image-files";
 
@@ -98,6 +99,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const [hasMemoryCard, setHasMemoryCard] = useState<boolean>(!!repair.hasMemoryCard);
     const [preparingImages, setPreparingImages] = useState(false);
     const [newImages, setNewImages] = useState<File[]>([]);
+    const [withoutParts, setWithoutParts] = useState(false);
     const [partsToReturn, setPartsToReturn] = useState<Set<string>>(new Set());
     const [wasEnhanced, setWasEnhanced] = useState(false);
     const [showAiWarning, setShowAiWarning] = useState(false);
@@ -112,6 +114,8 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     useEffect(() => {
         if (isOpen) {
             setBoughtModule(false);
+            setPartsToReturn(new Set());
+            setShowAiWarning(false);
             setRejectWarranty(false);
             setWarrantyReason("");
         } else {
@@ -122,22 +126,35 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
         if (!isOpen) return;
         let active = true;
         setPartsState(null);
+        setWithoutParts(false);
         setModuleSource("");
         setPartsError(false);
+        const timer = window.setTimeout(() => {
+            if (active) setPartsError(true);
+        }, 15000);
         getFinishRepairParts(repair.id).then(result => {
-            if (active) setPartsState(result);
-        }).catch(() => { if (active) setPartsError(true); });
-        return () => { active = false; };
+            if (!active) return;
+            setPartsError(false);
+            setPartsState(result);
+            setPartsToReturn(previous => new Set(result.parts.filter(part => previous.has(part.id)).map(part => part.id)));
+        }).catch(() => { if (active) setPartsError(true); })
+            .finally(() => window.clearTimeout(timer));
+        return () => {
+            active = false;
+            window.clearTimeout(timer);
+        };
     }, [isOpen, repair.id, partsRevision]);
     const assignedParts = partsState?.parts ?? repair.parts ?? [];
 
     const usesLocalPart = Number(statusId) !== REPAIR_STATUS.NO_REPAIR && assignedParts.some(part => !partsToReturn.has(part.id));
-    const screenCheck = needsModuleCheck(Number(statusId), REPAIR_STATUS.OK,
-        isScreenRepair(repair.problemDescription ?? "", diagnosis), boughtModule);
-    const showSource = screenCheck && partsState && !partsState.externalPurchases.some(part =>
-        part.supplier.trim() && isModulePurchase(part.description, repair.deviceModel, repair.deviceBrand));
-    const candidates = partsState?.externalPurchases.filter(part => part.supplier.trim() && canIdentifyModule(part.description)) ?? [];
-    const partsRequired = (showSource && moduleSource === "customer") || usesLocalPart || (partsState?.externalPurchases.length ?? 0) > 0;
+    const completed = Number(statusId) === REPAIR_STATUS.OK;
+    const showSource = completed || boughtModule;
+    const candidates = partsState?.externalPurchases.filter(part => part.supplier.trim() &&
+        (isModulePurchase(part.description, repair.deviceModel, repair.deviceBrand) || canIdentifyModule(part.description))) ?? [];
+    const missingSource = completed && !moduleSource;
+    const hasParts = (showSource && moduleSource === "customer") || usesLocalPart || (partsState?.externalPurchases.length ?? 0) > 0;
+
+    const { checkParts, partsRequired, missingParts } = finishPartsDecision(Number(statusId), hasParts, withoutParts);
 
     const images = (repair.deviceImages || []).filter(isValidImg);
 
@@ -163,6 +180,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     };
 
     const togglePartReturn = (partId: string) => {
+        setWithoutParts(false);
         setPartsToReturn(prev => {
             const next = new Set(prev);
             if (next.has(partId)) next.delete(partId);
@@ -221,6 +239,8 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
 
         if (canRejectWarranty && rejectWarranty && !warrantyReason.trim()) return toast.error("Indicá por qué la falla queda fuera de garantía.");
         if (!partsState) return toast.error("No se pudieron verificar los repuestos. Reintentá la carga.");
+        if (missingSource) return toast.error("Indicá si reemplazaste el módulo.");
+        if (missingParts) return toast.error("Asigná un repuesto o destildá «Requiere repuestos».");
         // 🧠 ADVERTENCIA: ¿Confirmar sin IA? (Se activa para cualquier estado excepto PAUSADO)
         if (!wasEnhanced && !forceNoAi && diagnosis.length > 2 && [5, 6, 7, 8, 9].includes(parseInt(statusId))) {
             setShowAiWarning(true);
@@ -255,7 +275,6 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                 toast.error(result.error);
                 if (result.refreshParts) {
                     setPartsState(null);
-                    setPartsToReturn(new Set());
                     setPartsRevision(value => value + 1);
                 }
                 if (result.missingModuleSupplier && !candidates.length) {
@@ -276,7 +295,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     return (
         <>
             <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !preparingImages && !isLoading) onClose(); }}>
-                <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-0 border border-slate-800/90 bg-slate-950 shadow-2xl rounded-2xl sm:max-w-[min(1080px,calc(100vw-2rem))] custom-scrollbar">
+                <DialogContent className="grid-cols-1 max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-0 border border-slate-800/90 bg-slate-950 shadow-2xl rounded-2xl sm:max-w-[min(1080px,calc(100vw-2rem))] custom-scrollbar">
 
                     {/* Header: Dark Glassmorphic with dynamic status glow */}
                     <DialogHeader className={cn(
@@ -358,6 +377,8 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                             key={s.id}
                                             type="button"
                                             onClick={() => {
+                                                if (isSelected) return;
+                                                if (statusId) setWithoutParts(false);
                                                 setStatusId(String(s.id));
                                                 setModuleSource("");
                                                 setBoughtModule(false);
@@ -530,9 +551,48 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                 </div>
 
                                 <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-3">
-                                    <p className="text-sm font-bold text-slate-200">Repuestos</p>
+                                    {partsState && (completed || (boughtModule && candidates.length > 0)) && (
+                                        <div className="space-y-1 text-sm text-slate-200">
+                                            <label htmlFor="finish-module" className="font-bold">{completed ? "¿Reemplazaste el módulo?" : "Compra del módulo"}</label>
+                                            <select id="finish-module" value={moduleSource} onChange={event => {
+                                                if (event.target.value === "add-purchase") {
+                                                    setInitialModule(`Módulo ${repair.deviceModel}`);
+                                                    setShowAddPart(true);
+                                                    return;
+                                                }
+                                                if (event.target.value !== "none") setWithoutParts(false);
+                                                setModuleSource(event.target.value);
+                                            }} disabled={isLoading || preparingImages} className="block w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2">
+                                                <option value="">{completed ? "Elegí una opción" : "Verificar automáticamente"}</option>
+                                                {completed && <option value="none">No, no lo reemplacé</option>}
+                                                {completed && <option value="local">Sí, usé un módulo del local</option>}
+                                                {completed && <option value="customer">Sí, lo trajo el cliente</option>}
+                                                {candidates.map(p => <option key={p.id} value={p.id}>Compra · {p.description} · {p.supplier}</option>)}
+                                                {completed && <option value="add-purchase">Sí, registrar una compra externa…</option>}
+                                            </select>
+                                            {completed && !moduleSource && <p className="text-xs text-amber-300">Si hiciste un jumper sin cambiar el módulo, elegí «No». Si lo compraste, seleccioná la compra o agregala abajo.</p>}
+                                            {moduleSource === "none" && isScreenRepair(repair.problemDescription ?? "", diagnosis) &&
+                                                <p className="text-xs text-amber-300">El texto menciona un cambio. Si solo era una recomendación, podés continuar sin reemplazo.</p>}
+                                            {moduleSource === "customer" && <p className="text-xs text-slate-400">Queda registrado sin compra ni consumo del local.</p>}
+                                        </div>
+                                    )}
+                                    {checkParts ? (
+                                        <label className="flex items-center gap-2 text-sm font-bold text-slate-200">
+                                            <Checkbox
+                                                checked={partsRequired}
+                                                disabled={!partsState || hasParts || isLoading || preparingImages}
+                                                onCheckedChange={value => setWithoutParts(value === false)}
+                                            />
+                                            Requiere repuestos
+                                        </label>
+                                    ) : <p className="text-sm font-bold text-slate-200">Repuestos</p>}
+                                    {partsState && missingParts && (
+                                        <p className="text-xs text-amber-300">
+                                            Asigná un repuesto. Si el trabajo no lleva repuestos, destildá la casilla para cerrar.
+                                        </p>
+                                    )}
                                     {(Number(statusId) === REPAIR_STATUS.DIAGNOSED || Number(statusId) === REPAIR_STATUS.NO_REPAIR) && <label className="flex items-center gap-2 text-sm">
-                                        <Checkbox checked={boughtModule} onCheckedChange={value => setBoughtModule(value === true)} disabled={isLoading} />
+                                        <Checkbox checked={boughtModule} onCheckedChange={value => { setBoughtModule(value === true); setModuleSource(""); }} disabled={isLoading} />
                                         Compré un módulo aunque el equipo sigue fallando
                                     </label>}
                                     {partsState ? <ul className="text-xs text-slate-300 space-y-1">
@@ -544,22 +604,8 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                         </li>)}
                                         {assignedParts.length + partsState.externalPurchases.length === 0 && <li>Sin repuestos asignados.</li>}
                                     </ul> : <p className="text-xs text-amber-300">{partsError ? "No se pudieron cargar los repuestos." : "Verificando repuestos…"}</p>}
-                                    {showSource && (!boughtModule || candidates.length > 0) && (
-                                        <label className="block space-y-1 text-sm text-slate-200">
-                                            <span>Origen del módulo</span>
-                                            <select value={moduleSource} onChange={event => setModuleSource(event.target.value)}
-                                                disabled={isLoading} className="block w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2">
-                                                <option value="">Verificar automáticamente</option>
-                                                {candidates.map(p => <option key={p.id} value={p.id}>Usé {p.description} · {p.supplier}</option>)}
-                                                {!boughtModule && <option value="customer">El cliente trajo el módulo</option>}
-                                            </select>
-                                            <span className="block text-xs text-slate-400">{moduleSource === "customer"
-                                                ? "Queda registrado en el historial sin generar una compra."
-                                                : "Si ya lo cargaste con otro código, elegí la compra existente. No la dupliques."}</span>
-                                        </label>
-                                    )}
-                                    {partsError && <Button variant="outline" onClick={() => setPartsRevision(value => value + 1)}>Reintentar</Button>}
-                                    <Button type="button" variant="outline" disabled={isLoading || isEnhancing} onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuesto del local o externo</Button>
+                                    {partsError && <Button type="button" variant="outline" onClick={() => setPartsRevision(value => value + 1)}>Reintentar</Button>}
+                                    <Button type="button" variant="outline" disabled={isLoading || isEnhancing} className="h-auto w-full whitespace-normal py-2" onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuesto del local o externo</Button>
                                 </div>
 
                                 {/* Spare Parts Return Checklist (if parts are assigned) */}
@@ -612,12 +658,12 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                             Descartar
                         </Button>
 
-                        <div className="flex flex-1 gap-2">
+                        <div className="flex flex-1 flex-col gap-2 sm:flex-row">
                             <Button
                                 type="button"
                                 onClick={enhanceDiagnosis}
                                 disabled={isEnhancing || !diagnosis.trim()}
-                                className="flex-1 h-11 border border-violet-500/40 bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 font-black uppercase tracking-wider rounded-xl text-xs transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                                className="sm:flex-1 h-11 border border-violet-500/40 bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 font-black uppercase tracking-wider rounded-xl text-xs transition-all disabled:opacity-40 flex items-center justify-center gap-2"
                             >
                                 {isEnhancing ? (
                                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -630,9 +676,9 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                             <Button
                                 type="button"
                                 onClick={() => submitRepair()}
-                                disabled={isLoading || preparingImages || isEnhancing || !statusId || !partsState}
+                                disabled={isLoading || preparingImages || isEnhancing || !statusId || !partsState || missingParts || missingSource}
                                 className={cn(
-                                    "flex-1 h-11 font-black uppercase tracking-wider rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-2",
+                                    "sm:flex-1 h-11 font-black uppercase tracking-wider rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-2",
                                     activeStatus
                                         ? `${activeStatus.activeBg} text-white hover:brightness-110 ${activeStatus.glow}`
                                         : "bg-slate-800 text-slate-500 cursor-not-allowed"
@@ -643,71 +689,67 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                 ) : (
                                     <>
                                         <CheckCircle className="h-4 w-4" />
-                                        <span>{preparingImages ? "Preparando fotos…" : partsState && statusId && !partsRequired && Number(statusId) !== REPAIR_STATUS.PAUSED ? "Cerrar sin repuestos" : "Confirmar cierre"}</span>
+                                        <span>{preparingImages ? "Preparando fotos…" : partsState && statusId && !partsRequired && checkParts ? "Cerrar sin repuestos" : "Confirmar cierre"}</span>
                                     </>
                                 )}
                             </Button>
                         </div>
                     </DialogFooter>
 
-                    {/* 🧠 AI Warning Overlay */}
-                    {showAiWarning && (
-                        <div className="absolute inset-0 z-[120] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in duration-200">
-                            <div className="w-full max-w-sm bg-slate-900 border-2 border-violet-500/50 shadow-[0_0_30px_rgba(139,92,246,0.2)] rounded-2xl p-6 flex flex-col items-center text-center space-y-4">
-                                <div className="p-3.5 rounded-full bg-violet-500/10 border border-violet-500/30">
-                                    <Sparkles size={28} className="text-violet-400" />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <h3 className="text-base font-black text-white uppercase tracking-tight italic">
-                                        ¿Informe sin mejorar?
-                                    </h3>
-                                    <p className="text-xs font-medium text-slate-400 leading-relaxed">
-                                        ¿Estás seguro de que no querés mejorar el informe con IA antes de guardar?
-                                    </p>
-                                </div>
-                                <div className="grid grid-cols-1 gap-2.5 w-full pt-1">
+                    <Dialog open={showAiWarning} onOpenChange={setShowAiWarning}>
+                        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto sm:max-w-sm bg-slate-900 border-2 border-violet-500/50 rounded-2xl p-4 sm:p-6 flex flex-col items-center text-center">
+                            <div className="p-3.5 rounded-full bg-violet-500/10 border border-violet-500/30">
+                                <Sparkles size={28} className="text-violet-400" />
+                            </div>
+                            <div className="space-y-1.5">
+                                <DialogTitle className="text-base font-black text-white uppercase tracking-tight italic">
+                                    ¿Informe sin mejorar?
+                                </DialogTitle>
+                                <DialogDescription className="text-xs font-medium text-slate-400 leading-relaxed">
+                                    ¿Estás seguro de que no querés mejorar el informe con IA antes de guardar?
+                                </DialogDescription>
+                            </div>
+                            <div className="grid grid-cols-1 gap-2.5 w-full pt-1">
+                                <Button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowAiWarning(false);
+                                        enhanceDiagnosis();
+                                    }}
+                                    className="h-11 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-black uppercase tracking-wider rounded-xl text-xs shadow-lg transition-all"
+                                >
+                                    <Sparkles size={14} className="mr-1.5" /> Mejorar con Cerebro IA
+                                </Button>
+                                <div className="flex flex-wrap gap-2">
                                     <Button
                                         type="button"
+                                        variant="ghost"
+                                        onClick={() => setShowAiWarning(false)}
+                                        className="flex-1 h-10 text-slate-400 hover:text-white font-black uppercase tracking-wider rounded-xl text-[10px]"
+                                    >
+                                        Cancelar
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
                                         onClick={() => {
                                             setShowAiWarning(false);
-                                            enhanceDiagnosis();
+                                            submitRepair(true);
                                         }}
-                                        className="h-11 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-black uppercase tracking-wider rounded-xl text-xs shadow-lg transition-all"
+                                        className="flex-1 h-10 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white font-black uppercase tracking-wider rounded-xl text-[10px]"
                                     >
-                                        <Sparkles size={14} className="mr-1.5" /> Mejorar con Cerebro IA
+                                        Confirmar igual
                                     </Button>
-                                    <div className="flex gap-2">
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            onClick={() => setShowAiWarning(false)}
-                                            className="flex-1 h-10 text-slate-400 hover:text-white font-black uppercase tracking-wider rounded-xl text-[10px]"
-                                        >
-                                            Cancelar
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => {
-                                                setShowAiWarning(false);
-                                                submitRepair(true);
-                                            }}
-                                            className="flex-1 h-10 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white font-black uppercase tracking-wider rounded-xl text-[10px]"
-                                        >
-                                            Confirmar igual
-                                        </Button>
-                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
+                        </DialogContent>
+                    </Dialog>
 
                 </DialogContent>
             </Dialog>
 
             {showAddPart && <AddPartDialog initialModule={initialModule} repair={repair} currentUserId={currentUserId} isOpen onClose={() => setShowAddPart(false)} onSaved={() => {
                 setPartsState(null);
-                setBoughtModule(false);
                 setPartsRevision(value => value + 1);
             }} />}
             <style jsx global>{`

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateFinishParts } from "../lib/repairs/finish-parts-policy";
+import { finishPartsDecision, validateFinishParts } from "../lib/repairs/finish-parts-policy";
 import { REPAIR_STATUS } from "../lib/repairs/status";
 
 test("closing requires an explicit parts decision and a real assignment", () => {
@@ -16,4 +16,20 @@ test("closing requires an explicit parts decision and a real assignment", () => 
 
 test("pausing does not require a parts decision", () => {
     assert.equal(validateFinishParts(REPAIR_STATUS.PAUSED, null, 0), null);
+});
+
+test("el formulario exige destildar para cerrar sin piezas y respeta las asignaciones", () => {
+    const S = REPAIR_STATUS;
+    for (const status of [S.OK, S.NO_REPAIR, S.DIAGNOSED, S.WAITING_CONFIRMATION, S.WAITING_PARTS]) {
+        const initial = finishPartsDecision(status, false, false);
+        assert.equal(initial.partsRequired, true);
+        assert.equal(initial.missingParts, true);
+        for (const hasParts of [true, false]) {
+            const decision = finishPartsDecision(status, hasParts, true);
+            assert.equal(decision.missingParts, false);
+            assert.equal(decision.partsRequired, hasParts);
+            assert.equal(validateFinishParts(status, String(decision.partsRequired), Number(hasParts)), null);
+        }
+    }
+    assert.equal(finishPartsDecision(S.PAUSED, false, false).missingParts, false);
 });

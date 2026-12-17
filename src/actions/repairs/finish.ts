@@ -1,7 +1,7 @@
 "use server";
 
 import { getCurrentUser } from "@/actions/auth-actions";
-import { canIdentifyModule, isModulePurchase, isScreenPart, isScreenRepair, needsModuleCheck } from "@/lib/repairs/module-supplier";
+import { canIdentifyModule, isModulePurchase, isScreenPart } from "@/lib/repairs/module-supplier";
 import { checkModuleSupplier, ModuleCatalogUnavailableError } from "@/lib/repairs/module-supplier-check";
 import { validateFinishParts } from "@/lib/repairs/finish-parts-policy";
 import type { Prisma } from "@prisma/client";
@@ -148,34 +148,47 @@ export async function finishRepairAction(formData: FormData) {
             if (locked.count !== 1) throw new FinishValidationError("La reparación cambió o ya fue cerrada. Actualizá la pantalla.");
             const boughtModule = formData.get("boughtModule") === "true";
             const source = formData.get("moduleSource");
-            const screenJob = isScreenRepair(repair.problemDescription, diagnosis);
+            const completed = statusId === REPAIR_STATUS.OK;
+            if (completed && (!source || boughtModule)) {
+                throw new FinishValidationError("Indicá si reemplazaste el módulo. Si no ves la opción, actualizá la pantalla.");
+            }
             let moduleNote = "";
             if (source) {
-                if (typeof source !== "string" || !(statusId === REPAIR_STATUS.OK && screenJob || boughtModule)) {
-                    throw new FinishValidationError("Revisá el origen del módulo y el informe técnico.");
+                if (typeof source !== "string" || (!completed && !boughtModule)) {
+                    throw new FinishValidationError("Revisá el origen del módulo.");
                 }
-                const purchases = await tx.repairExternalPurchase.findMany({
-                    where: { repairId }, select: { id: true, description: true, supplier: true },
-                });
-                if (purchases.some(p => p.supplier.trim() && isModulePurchase(p.description, repair.deviceModel, repair.deviceBrand))) {
-                    throw new PartsChangedError("Ya hay un módulo registrado. Revisá la lista actualizada.");
-                }
-                if (source === "customer") {
-                    if (boughtModule || statusId !== REPAIR_STATUS.OK) throw new FinishValidationError("El módulo figura como comprado.");
+                if (source === "none" && completed) {
+                    moduleNote = "El técnico confirmó que no reemplazó el módulo. " +
+                        (formData.get("partsRequired") === "false" ? "El trabajo no requiere repuestos." : "Repuestos asignados verificados.");
+                } else if (completed && (source === "local" || source === "customer")) {
                     const localParts = await tx.repairPart.findMany({
                         where: { repairId, id: { notIn: [...excludedParts] } },
                         select: { sparePart: { select: { name: true, category: { select: { name: true } } } } },
                     });
-                    if (localParts.some(p => isScreenPart(p.sparePart.name) || isScreenPart(p.sparePart.category?.name ?? ""))) {
-                        throw new FinishValidationError("Hay un módulo del local asignado. Revisá si corresponde devolverlo antes de indicar que lo trajo el cliente.");
+                    const hasLocal = localParts.some(p => isScreenPart(p.sparePart.name) || isScreenPart(p.sparePart.category?.name ?? ""));
+                    if (source === "local") {
+                        if (!hasLocal) throw new PartsChangedError("Asigná el módulo del local y verificá que no esté marcado para devolución.");
+                        moduleNote = "Se reemplazó el módulo con un repuesto del local.";
+                    } else {
+                        if (hasLocal) throw new FinishValidationError("Hay un módulo del local asignado. Revisá si corresponde devolverlo antes de indicar que lo trajo el cliente.");
+                        const purchases = await tx.repairExternalPurchase.findMany({
+                            where: { repairId }, select: { description: true, supplier: true },
+                        });
+                        if (purchases.some(p => p.supplier.trim() && isModulePurchase(p.description, repair.deviceModel, repair.deviceBrand))) {
+                            throw new PartsChangedError("Ya hay un módulo comprado. Revisá la lista actualizada.");
+                        }
+                        moduleNote = "El cliente aportó el módulo. Sin compra ni consumo de stock por ese módulo.";
                     }
-                    moduleNote = "El cliente aportó el módulo. Sin compra ni consumo de stock por ese módulo.";
                 } else {
-                    const purchase = purchases.find(p => p.id === source && p.supplier.trim() && canIdentifyModule(p.description));
+                    const purchases = await tx.repairExternalPurchase.findMany({
+                        where: { repairId }, select: { id: true, description: true, supplier: true },
+                    });
+                    const purchase = purchases.find(p => p.id === source && p.supplier.trim() &&
+                        (isModulePurchase(p.description, repair.deviceModel, repair.deviceBrand) || canIdentifyModule(p.description)));
                     if (!purchase) throw new PartsChangedError("Seleccioná una compra válida de esta reparación.");
                     moduleNote = `El técnico identificó como módulo la compra ${purchase.description} (ID ${purchase.id}).`;
                 }
-            } else if (needsModuleCheck(statusId, REPAIR_STATUS.OK, screenJob, boughtModule)) {
+            } else if (boughtModule) {
                 const message = await checkModuleSupplier(tx, repair, technicianId, [...excludedParts], boughtModule);
                 if (message) return message;
             }
