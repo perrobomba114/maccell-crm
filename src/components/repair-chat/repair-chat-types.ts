@@ -32,6 +32,6 @@ export type RepairChatMessage = {
     senderId: string;
     readBySomeone: boolean;
     sender: { id: string; name: string; role: RepairChatRole };
-    replyTo: { id: string; content: string | null; sender: { name: string } } | null;
+    replyTo: { id: string; content: string | null; imageUrls: string[]; sender: { name: string } } | null;
 };
 import type { RepairChatRole } from "@/lib/repair-chat/navigation";

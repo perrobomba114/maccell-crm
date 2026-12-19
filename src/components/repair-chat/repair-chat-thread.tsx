@@ -1,5 +1,7 @@
 "use client";
 
+import { attachmentLabel, isChatVideo } from "@/lib/repair-chat/attachments";
+
 import { ArrowLeft, CheckCheck, ExternalLink, MessageCirclePlus, MessagesSquare, Reply } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -53,9 +55,14 @@ export function RepairChatThread() {
                     return (
                         <article key={message.id} className={`group max-w-[88%] rounded-2xl border p-3 shadow-sm ${alignment} ${style.bubble}`}>
                             <p className={`mb-1 text-xs font-bold ${style.metadata}`}>{message.sender.name} · {ROLE_LABELS[message.sender.role]}</p>
-                            {message.replyTo ? <div className={`mb-2 rounded-lg border-l-4 px-2 py-1 text-xs ${style.reply}`}>{message.replyTo.sender.name}: {message.replyTo.content}</div> : null}
+                            {message.replyTo ? <div className={`mb-2 rounded-lg border-l-4 px-2 py-1 text-xs ${style.reply}`}>{message.replyTo.sender.name}: {message.replyTo.content || attachmentLabel(message.replyTo.imageUrls)}</div> : null}
                             {message.content ? <p className="whitespace-pre-wrap text-sm">{message.content}</p> : null}
-                            {message.imageUrls.map((url) => <a key={url} href={url} target="_blank" rel="noreferrer"><Image src={url} alt="Imagen del chat" width={480} height={320} unoptimized className="mt-2 max-h-56 w-auto rounded-xl object-cover" /></a>)}
+                            {message.imageUrls.map((url) => isChatVideo(url) ? (
+                                <div key={url} className="mt-2">
+                                    <video controls playsInline preload="metadata" src={url} className="h-48 w-full rounded-xl bg-black object-contain" />
+                                    <a href={url} download className="text-xs underline">Descargar video</a>
+                                </div>
+                            ) : <a key={url} href={url} target="_blank" rel="noreferrer"><Image src={url} alt="Imagen del chat" width={480} height={320} unoptimized className="mt-2 h-48 w-full rounded-xl object-contain" /></a>)}
                             <div className={`mt-2 flex items-center justify-end gap-2 text-[11px] ${style.footer}`}><button type="button" onClick={() => setReply(message)} className="flex items-center gap-1 opacity-70 sm:opacity-0 sm:group-hover:opacity-100"><Reply className="h-3 w-3" />Responder</button><span>{new Date(message.createdAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: TIMEZONE })}</span><button type="button" disabled={!message.readBySomeone} onClick={() => void showReaders(message.id)} title={message.readBySomeone ? "Leído: ver quién lo leyó" : "Enviado"} aria-label={message.readBySomeone ? "Leído: ver quién lo leyó" : "Enviado"}><CheckCheck className={`h-4 w-4 ${message.readBySomeone ? style.readReceipt : "opacity-60"}`} /></button></div>
                         </article>
                     );

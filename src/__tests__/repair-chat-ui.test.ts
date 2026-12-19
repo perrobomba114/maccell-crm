@@ -37,7 +37,8 @@ test("thread supports replies, images, receipts and archived read-only mode", ()
     assert.match(thread, /Responder/);
     assert.match(thread, /Leído/);
     assert.match(thread, /solo lectura/);
-    assert.match(composer, /accept="image\/jpeg,image\/png,image\/webp"/);
+    assert.match(composer, /accept=\{CHAT_ACCEPT\}/);
+    assert.match(thread, /<video controls/);
     assert.match(thread, /backToInbox/);
     assert.doesNotMatch(thread, /location\.reload/);
     assert.match(thread, /message\.readBySomeone/);

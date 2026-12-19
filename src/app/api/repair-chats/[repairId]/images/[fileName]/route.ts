@@ -1,12 +1,14 @@
-import fs from "node:fs/promises";
+import { openAsBlob } from "node:fs";
+import { access } from "node:fs/promises";
+import path from "node:path";
 import { getCurrentUser } from "@/actions/auth-actions";
-import { repairChatImagePath } from "@/lib/repair-chat/media";
+import { chatMediaResponse, repairChatImagePath } from "@/lib/repair-chat/media";
 import { getAuthorizedRepair } from "@/lib/repair-chat/repository";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ repairId: string; fileName: string }> }): Promise<Response> {
+export async function GET(request: Request, { params }: { params: Promise<{ repairId: string; fileName: string }> }): Promise<Response> {
     try {
         const currentUser = await getCurrentUser();
         if (!currentUser) return Response.json({ error: "No autorizado" }, { status: 401 });
@@ -15,11 +17,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ rep
         if (!await getAuthorizedRepair(user, repairId)) return Response.json({ error: "Sin acceso" }, { status: 403 });
         const filePath = repairChatImagePath(repairId, fileName);
         if (!filePath) return Response.json({ error: "Archivo inválido" }, { status: 400 });
-        const content = await fs.readFile(filePath);
-        return new Response(content, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" } });
+        const types: Record<string, string> = {
+            ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+            ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm",
+        };
+        await access(filePath);
+        const blob = await openAsBlob(filePath, { type: types[path.extname(fileName).toLowerCase()] });
+        return chatMediaResponse(blob, request.headers.get("range"));
     } catch (error: unknown) {
         if (error instanceof Error && "code" in error && error.code === "ENOENT") return Response.json({ error: "No encontrado" }, { status: 404 });
         console.error("[repair-chats/images] GET failed:", error instanceof Error ? error.message : "unknown error");
-        return Response.json({ error: "No se pudo cargar la imagen" }, { status: 503 });
+        return Response.json({ error: "No se pudo cargar el archivo" }, { status: 503 });
     }
 }

@@ -1,17 +1,17 @@
+import { MAX_ATTACHMENTS } from "./attachments";
 import { z } from "zod";
 
 export const REPAIR_CHAT_PAGE_SIZE = 20;
 export const REPAIR_CHAT_MESSAGE_PAGE_SIZE = 30;
 export const REPAIR_CHAT_SEARCH_LIMIT = 10;
-export const REPAIR_CHAT_MAX_IMAGES = 4;
 
 export const sendRepairChatMessageSchema = z.object({
     clientRequestId: z.string().uuid(),
     content: z.string().trim().max(2000).optional(),
-    imageUrls: z.array(z.string().min(1).max(300)).max(REPAIR_CHAT_MAX_IMAGES).default([]),
+    imageUrls: z.array(z.string().min(1).max(300)).max(MAX_ATTACHMENTS).default([]),
     replyToId: z.string().min(1).max(80).optional(),
 }).refine((value) => Boolean(value.content) || value.imageUrls.length > 0, {
-    message: "Escribí un mensaje o adjuntá una imagen",
+    message: "Escribí un mensaje o adjuntá una foto o un video",
 });
 
 export const repairChatListSchema = z.object({

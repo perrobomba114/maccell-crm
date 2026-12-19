@@ -123,7 +123,7 @@ export async function listRepairChatMessages(user: RepairChatUser, repairId: str
         select: {
             id: true, content: true, imageUrls: true, createdAt: true, senderId: true,
             sender: { select: { id: true, name: true, role: true } },
-            replyTo: { select: { id: true, content: true, sender: { select: { name: true } } } },
+            replyTo: { select: { id: true, content: true, imageUrls: true, sender: { select: { name: true } } } },
         },
     });
     const page = messages.slice(0, REPAIR_CHAT_MESSAGE_PAGE_SIZE);

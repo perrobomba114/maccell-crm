@@ -1,11 +1,11 @@
 {
   "proyecto": "MACCELL CRM",
-  "generado": "2026-12-17",
-  "commit": "ae44145",
+  "generado": "2026-12-18",
+  "commit": "2426675",
   "resumen": [
     [
       "lenguaje",
-      "TypeScript 89% · Python 6% · JavaScript 1%"
+      "TypeScript 89% · Python 7% · JavaScript 1%"
     ],
     [
       "base",
@@ -13,11 +13,11 @@
     ],
     [
       "modulos",
-      "902"
+      "905"
     ],
     [
       "lineas",
-      "90.979"
+      "91.274"
     ],
     [
       "endpoints",
@@ -437,7 +437,7 @@
         "src/components/repair-chat"
       ],
       "color": "azul",
-      "lineas": 554,
+      "lineas": 618,
       "nArchivos": 7,
       "rutas": [
         "src/components/repair-chat/"
@@ -589,7 +589,7 @@
         "src/app/api/repair-chats/[repairId]/messages/route.ts"
       ],
       "color": "violeta",
-      "lineas": 244,
+      "lineas": 263,
       "nArchivos": 8,
       "rutas": [
         "src/app/api/repair-chats/"
@@ -1077,8 +1077,8 @@
         "src/lib/repair-chat/policy.ts"
       ],
       "color": "gris",
-      "lineas": 473,
-      "nArchivos": 7,
+      "lineas": 547,
+      "nArchivos": 8,
       "rutas": [
         "src/lib/repair-chat/"
       ],
@@ -1564,8 +1564,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1646,7 +1646,7 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11857,
+      "lineas": 11909,
       "nArchivos": 200,
       "rutas": [
         "src/__tests__/",

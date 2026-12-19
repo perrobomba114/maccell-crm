@@ -1,5 +1,7 @@
 "use client";
 
+import { attachmentLabel } from "@/lib/repair-chat/attachments";
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react";
 import { toast } from "sonner";
 import type { RepairChatMessage, RepairChatPreview, RepairChatSummary, RepairSearchResult } from "./repair-chat-types";
@@ -136,6 +138,7 @@ export function RepairChatProvider({ userId, role, children }: { userId: string;
             }
             if (!response.ok) throw new Error("No se pudo abrir la conversación");
             const data = await response.json();
+            if (selectedRef.current?.id !== repair.id) return;
             dispatch({ type: "thread", messages: data.items, readOnly: data.readOnly, nextCursor: data.nextCursor });
             if (markAsRead) {
                 await fetch(`/api/repair-chats/${repair.id}/read`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ readAt: new Date().toISOString() }) });
@@ -170,7 +173,7 @@ export function RepairChatProvider({ userId, role, children }: { userId: string;
                         repair: chat.repair,
                         ticketNumber: chat.repair.ticketNumber,
                         sender: latest.sender.name,
-                        snippet: latest.content || (latest.imageUrls.length ? "Imagen" : "Nuevo mensaje"),
+                        snippet: latest.content || (latest.imageUrls.length ? attachmentLabel(latest.imageUrls) : "Nuevo mensaje"),
                     } });
                     playChatNotificationSound();
                 }
@@ -198,6 +201,7 @@ export function RepairChatProvider({ userId, role, children }: { userId: string;
     const selectRepair = useCallback(async (repair: RepairChatSummary["repair"]) => {
         dispatch({ type: "preview", value: null });
         dispatch({ type: "newChat", value: false });
+        selectedRef.current = repair;
         dispatch({ type: "select", value: repair });
         await loadThread(repair);
     }, [loadThread]);
@@ -220,7 +224,7 @@ export function RepairChatProvider({ userId, role, children }: { userId: string;
                 const formData = new FormData();
                 images.forEach((image) => formData.append("images", image));
                 const upload = await fetch(`/api/repair-chats/${state.selected.id}/images`, { method: "POST", body: formData });
-                if (!upload.ok) throw new Error((await upload.json()).error ?? "No se pudieron cargar las imágenes");
+                if (!upload.ok) throw new Error((await upload.json()).error ?? "No se pudieron cargar los archivos");
                 imageUrls = (await upload.json()).imageUrls;
             }
             const response = await fetch(`/api/repair-chats/${state.selected.id}/messages`, {
@@ -228,14 +232,18 @@ export function RepairChatProvider({ userId, role, children }: { userId: string;
                 body: JSON.stringify({ clientRequestId: crypto.randomUUID(), content, imageUrls, replyToId }),
             });
             if (!response.ok) throw new Error((await response.json()).error ?? "No se pudo enviar");
-            await loadThread(state.selected);
-            await loadChats(state.scope);
+            try {
+                if (selectedRef.current?.id === state.selected.id) await loadThread(state.selected);
+                await loadChats(scopeRef.current);
+            } catch {
+                toast.warning("Mensaje enviado. Volvé a abrir el chat para actualizarlo.");
+            }
             return true;
         } catch (error: unknown) {
             toast.error(error instanceof Error ? error.message : "No se pudo enviar");
             return false;
         }
-    }, [loadChats, loadThread, state.scope, state.selected]);
+    }, [loadChats, loadThread, state.selected]);
 
     const value = useMemo<ContextValue>(() => ({
         ...state,
@@ -258,7 +266,7 @@ export function RepairChatProvider({ userId, role, children }: { userId: string;
         loadMore: () => loadChats(scopeRef.current, true),
         loadOlderMessages,
         search, selectRepair, send,
-    }), [loadChats, loadOlderMessages, loadThread, role, search, selectRepair, send, state, userId]);
+    }), [loadChats, loadOlderMessages, role, search, selectRepair, send, state, userId]);
 
     return <RepairChatContext.Provider value={value}>{children}<RepairChatWidget /></RepairChatContext.Provider>;
 }
