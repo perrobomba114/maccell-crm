@@ -296,6 +296,7 @@ export function RepairDetailsDialog({ repair: initialRepair, isOpen, onClose, cu
                                     <DialogTitle className="text-xl sm:text-2xl font-black uppercase italic tracking-tight text-white">
                                         Ticket #{activeRepair.ticketNumber}
                                     </DialogTitle>
+                                    <DialogDescription className="sr-only">Detalle del equipo, historial de reparación y repuestos del ticket.</DialogDescription>
 
                                     <Badge className={cn("font-black border rounded-lg px-2.5 py-0.5 text-[10px] uppercase shadow-sm", statusStyle.bg, statusStyle.border, statusStyle.text)}>
                                         <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5 animate-pulse" />

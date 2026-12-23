@@ -116,7 +116,12 @@ const finishStatuses = [
     },
 ];
 
-export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: FinishRepairModalProps) {
+export function FinishRepairModal({ isOpen, ...props }: FinishRepairModalProps) {
+    // Cada apertura tiene un borrador propio, incluso si se vuelve al mismo ticket.
+    return isOpen ? <FinishRepairForm key={props.repair.id} {...props} /> : null;
+}
+
+function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairModalProps, "isOpen">) {
     const [isLoading, setIsLoading] = useState(false);
     const [isEnhancing, setIsEnhancing] = useState(false);
     const [enhanceError, setEnhanceError] = useState<string | null>(null);
@@ -150,22 +155,6 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
         if (showAddPart) formStart.current?.scrollIntoView({ block: "start" });
     }, [showAddPart]);
     useEffect(() => {
-        if (isOpen) {
-            pendingPurchase.current = undefined;
-            setModuleSource("");
-            setShowAddPart(false);
-            setSuggestion(undefined);
-            setBoughtModule(false);
-            setPartsToReturn(new Set());
-            setShowAiWarning(false);
-            setRejectWarranty(false);
-            setWarrantyReason("");
-        } else {
-            setNewImages([]);
-        }
-    }, [isOpen, repair.id]);
-    useEffect(() => {
-        if (!isOpen) return;
         let active = true;
         setPartsState(null);
         setWithoutParts(false);
@@ -192,7 +181,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
             active = false;
             window.clearTimeout(timer);
         };
-    }, [isOpen, repair.id, partsRevision, repair.deviceModel, repair.deviceBrand]);
+    }, [repair.id, partsRevision, repair.deviceModel, repair.deviceBrand]);
     const assignedParts = partsState?.parts ?? repair.parts ?? [];
 
     const usesLocalPart = Number(statusId) !== REPAIR_STATUS.NO_REPAIR && assignedParts.some(part => !partsToReturn.has(part.id));
@@ -338,7 +327,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
 
     return (
         <>
-            <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !preparingImages && !isLoading) onClose(); }}>
+            <Dialog open onOpenChange={(open) => { if (!open && !preparingImages && !isLoading) onClose(); }}>
                 <DialogContent className="grid-cols-1 max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-0 border border-slate-800/90 bg-slate-950 shadow-2xl rounded-2xl sm:max-w-[min(1080px,calc(100vw-2rem))] custom-scrollbar">
 
                     {/* Header: Dark Glassmorphic with dynamic status glow */}
