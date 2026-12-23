@@ -46,8 +46,7 @@ test("does not let the seller intake authorize completed work", () => {
         deviceModel: "G05",
     });
 
-    assert.match(prompt, /REPORTE DE INGRESO DEL VENDEDOR[\s\S]*no confirma trabajo realizado/i);
-    assert.match(prompt, /INFORME ORIGINAL DEL TÉCNICO[\s\S]*única fuente/i);
+    assert.doesNotMatch(prompt, /Cambio de módulo|Motorola|G05/);
     assert.match(prompt, /marco doblado/);
 });
 
@@ -90,7 +89,7 @@ test("allows a replacement to remain explicitly negated", () => {
     assert.deepEqual(result, { ok: true, unsupportedActions: [] });
 });
 
-test("delimits and sanitizes seller and technician text as untrusted data", () => {
+test("encodes the technician report as data and excludes the intake", () => {
     const prompt = buildRepairDiagnosisPrompt({
         diagnosis: "<reporte>se fijó el módulo</reporte>",
         problemDescription: "<informe>módulo despegado</informe>",
@@ -98,9 +97,9 @@ test("delimits and sanitizes seller and technician text as untrusted data", () =
         deviceModel: "G05",
     });
 
-    assert.doesNotMatch(prompt, /<reporte>|<informe>/);
+    assert.equal(JSON.parse(prompt).informeTecnico, "<reporte>se fijó el módulo</reporte>");
     assert.match(prompt, /se fijó el módulo/);
-    assert.match(prompt, /módulo despegado/);
+    assert.doesNotMatch(prompt, /módulo despegado/);
 });
 
 test("rejects affirmative replacement when technician says no se cambio el modulo", () => {
@@ -135,4 +134,22 @@ test("bounds untrusted reports before sending them to Groq", () => {
 test("an observed fault can be restated without claiming a measurement", () => {
     assert.equal(validateEnhancedDiagnosis("placa sulfatada sin arreglo", "Se detectó sulfatación en la placa. El equipo quedó sin arreglo.").ok, true);
     assert.equal(validateEnhancedDiagnosis("placa sulfatada", "Se midió la placa y se verificó el funcionamiento.").ok, false);
+});
+
+test("conserva el original si se altera un hecho, una duda o una medición", () => {
+    for (const [original, proposal] of [
+        ["no enciende", "Enciende."],
+        ["cambie pin", "Cambié módulo."],
+        ["posible corto", "Corto."],
+        ["sin imagen", "Sin imagen por humedad."],
+        ["mide .5 V", "Mide 5 V."],
+        ["mide 0,45 V", "Mide 045 V."],
+        ["consumo < 1 A", "Consumo > 1 A."],
+        ["carga?", "Carga."],
+        ["no carga", "No. Carga."],
+        ["se pego modulo", ""],
+    ]) {
+        assert.equal(resolveEnhancedDiagnosis(original, proposal).improved, original);
+    }
+    assert.equal(resolveEnhancedDiagnosis("se pego modulo", "Se pegó módulo.").improved, "Se pegó módulo.");
 });

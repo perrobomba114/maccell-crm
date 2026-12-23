@@ -1,75 +1,174 @@
 "use client";
 
-import { useId, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useId } from "react";
+import { Plus, Minus, Trash2, Store, CalendarDays, ChevronDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { externalPurchaseSchema, type ExternalPurchaseInput } from "@/lib/repairs/external-purchases";
+import { externalPurchaseSchema, externalPurchasesSchema, type ExternalPurchaseInput } from "@/lib/repairs/external-purchases";
 import { formatInTimeZone } from "date-fns-tz";
 import { TIMEZONE } from "@/lib/date-utils";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-export function ExternalPurchaseEditor({ purchases, onChange, onSave, onEditingChange, initialModule, disabled = false }: {
-    purchases: ExternalPurchaseInput[];
-    onChange: (purchases: ExternalPurchaseInput[]) => void;
-    onSave?: (purchases: ExternalPurchaseInput[]) => Promise<void>;
-    disabled?: boolean;
-    initialModule?: string;
-    onEditingChange: (editing: boolean) => void;
+const suppliers = [
+    {
+        name: "Mobil Rep",
+        idle: "border-sky-500/50 bg-sky-500/15 text-sky-900 dark:text-sky-200",
+        selected: "border-sky-500 bg-sky-300 text-slate-950",
+    },
+    {
+        name: "VG",
+        idle: "border-teal-500/50 bg-teal-500/15 text-teal-900 dark:text-teal-200",
+        selected: "border-teal-500 bg-teal-300 text-slate-950",
+    },
+    {
+        name: "Imponik",
+        idle: "border-violet-500/50 bg-violet-500/15 text-violet-900 dark:text-violet-200",
+        selected: "border-violet-500 bg-violet-300 text-slate-950",
+    },
+    {
+        name: "OTROS",
+        idle: "border-amber-500/50 bg-amber-500/15 text-amber-900 dark:text-amber-200",
+        selected: "border-amber-500 bg-amber-300 text-slate-950",
+    },
+];
+export type PurchaseDraft = Omit<ExternalPurchaseInput, "quantity"> & { quantity: string; otherSupplier: string };
+
+export function newPurchase(description = ""): PurchaseDraft {
+    return {
+        requestId: crypto.randomUUID(), description, supplier: "", otherSupplier: "",
+        quantity: "1", unitCost: "", receipt: "",
+        purchasedAt: formatInTimeZone(new Date(), TIMEZONE, "yyyy-MM-dd"),
+    };
+}
+
+export function hasPurchaseData(row: PurchaseDraft) {
+    return Boolean(row.description.trim() || row.supplier || row.unitCost || row.receipt || row.quantity !== "1");
+}
+
+export function readPurchases(rows: PurchaseDraft[]) {
+    const filled = rows.filter(hasPurchaseData);
+    const parsed = externalPurchasesSchema.safeParse(filled.map(row => ({
+        ...row, quantity: Number(row.quantity),
+        supplier: row.supplier === "OTROS" ? row.otherSupplier : row.supplier,
+    })));
+    if (parsed.success) return parsed.data;
+    const issue = parsed.error.issues[0];
+    const message = issue.path[1] === "quantity" ? "Ingresá una cantidad entera entre 1 y 1000." : issue.message;
+    toast.error(`Compra ${rows.indexOf(filled[Number(issue.path[0])]) + 1} · ${message}`);
+    return null;
+}
+
+const ars = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
+const amountFields = externalPurchaseSchema.pick({ quantity: true, unitCost: true });
+
+function purchaseAmount(row: PurchaseDraft) {
+    const result = amountFields.safeParse({ quantity: Number(row.quantity), unitCost: row.unitCost });
+    if (!result.success) return null;
+    const cents = Math.round(Number(result.data.unitCost) * 100);
+    return ars.format(cents * result.data.quantity / 100);
+}
+
+export function ExternalPurchaseEditor({ purchases, onChange, disabled, deviceModel }: {
+    purchases: PurchaseDraft[];
+    onChange: (purchases: PurchaseDraft[]) => void;
+    disabled: boolean;
+    deviceModel?: string;
 }) {
     const id = useId();
-    const [open, setOpen] = useState(Boolean(initialModule));
-    const [description, setDescription] = useState(initialModule || "");
-    const [supplier, setSupplier] = useState("");
-    const [otherSupplier, setOtherSupplier] = useState("");
-    const [quantity, setQuantity] = useState("1");
-    const [unitCost, setUnitCost] = useState("");
-    const [receipt, setReceipt] = useState("");
-    const [purchasedAt, setPurchasedAt] = useState(() => formatInTimeZone(new Date(), TIMEZONE, "yyyy-MM-dd"));
-
-    function addPurchase(save = false) {
-        const parsed = externalPurchaseSchema.safeParse({ requestId: crypto.randomUUID(), description, supplier: supplier === "OTROS" ? otherSupplier : supplier, quantity: Number(quantity), unitCost, purchasedAt, receipt });
-        if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
-        const next = [...purchases, parsed.data];
-        // Conservar el mismo requestId en la lista si hay que reintentar el guardado.
-        onChange(next);
-        if (save) void onSave?.(next);
-        setDescription(""); setSupplier(""); setOtherSupplier(""); setUnitCost(""); setQuantity("1"); setReceipt(""); setOpen(false); onEditingChange(false);
-    }
-
-    return <fieldset disabled={disabled} className="space-y-3 border-t pt-3">
-        <div>
-            <p className="text-sm font-semibold">Compras a otro proveedor</p>
-            <p className="text-xs text-muted-foreground">Registrá repuestos que ya compraste para este ticket. Importes en pesos (ARS).</p>
-        </div>
-        {purchases.map(p => <div key={p.requestId} className="flex items-start justify-between gap-2 rounded-lg border bg-muted/20 p-3 text-sm">
-            <div className="min-w-0 break-words"><p className="font-medium">{p.description}</p><p className="text-xs text-muted-foreground">{p.supplier} · {p.quantity} × ${Number(p.unitCost).toLocaleString("es-AR", { minimumFractionDigits: 2 })}</p></div>
-            <Button type="button" size="icon" variant="ghost" aria-label={`Quitar compra de ${p.description}`} onClick={() => onChange(purchases.filter(item => item.requestId !== p.requestId))}><Trash2 className="h-4 w-4" /></Button>
-        </div>)}
-        {open ? <div className="space-y-3 rounded-lg border p-3">
-            <div className="space-y-1"><Label htmlFor={`${id}-part`}>Repuesto comprado</Label><Input id={`${id}-part`} value={description} onChange={e => setDescription(e.target.value)} maxLength={200} placeholder="Ej. Módulo Motorola G9 Play" /></div>
-            <div className="space-y-1">
-                <Label htmlFor={`${id}-supplier`}>Proveedor</Label>
-                <select id={`${id}-supplier`} value={supplier} onChange={e => setSupplier(e.target.value)}
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                    <option value="">Seleccioná el proveedor</option>
-                    {["Mobil Rep", "VG", "Imponik", "OTROS"].map(name => <option key={name} value={name}>{name}</option>)}
-                </select>
-            </div>
-            {supplier === "OTROS" && <div className="space-y-1">
-                <Label htmlFor={`${id}-other-supplier`}>Nombre del proveedor</Label>
-                <Input id={`${id}-other-supplier`} value={otherSupplier} onChange={e => setOtherSupplier(e.target.value)} maxLength={160} />
-            </div>}
-            <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1"><Label htmlFor={`${id}-qty`}>Cantidad</Label><Input id={`${id}-qty`} type="number" min="1" max="1000" step="1" value={quantity} onChange={e => setQuantity(e.target.value)} /></div>
-                <div className="space-y-1"><Label htmlFor={`${id}-cost`}>Costo unitario (ARS)</Label><Input id={`${id}-cost`} inputMode="decimal" value={unitCost} onChange={e => setUnitCost(e.target.value)} placeholder="Ej. 25000,50" /></div>
-            </div>
-            <div className="space-y-1"><Label htmlFor={`${id}-date`}>Fecha de compra</Label><Input id={`${id}-date`} type="date" value={purchasedAt} onChange={e => setPurchasedAt(e.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor={`${id}-receipt`}>Comprobante / referencia (opcional)</Label><Input id={`${id}-receipt`} value={receipt} maxLength={160} onChange={e => setReceipt(e.target.value)} /></div>
-            {!onSave && <p className="text-xs text-muted-foreground">Agregá la compra a la lista y confirmá el diálogo para guardarla.</p>}
-            {onSave && <Button type="button" className="w-full" onClick={() => addPurchase(true)}>Guardar repuestos</Button>}
-            <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => { setOpen(false); onEditingChange(false); }}>Cancelar carga</Button><Button type="button" variant={onSave ? "outline" : "default"} onClick={() => addPurchase()}>{onSave ? "Sumar a la lista sin guardar" : "Agregar a la lista"}</Button></div>
-        </div> : <Button type="button" variant="outline" className="w-full border-dashed" disabled={purchases.length >= 20} onClick={() => { setOpen(true); onEditingChange(true); }}><Plus className="mr-2 h-4 w-4" />Agregar compra externa</Button>}
+    const moduleName = deviceModel?.trim() && `Módulo ${deviceModel.trim()}`;
+    return <fieldset disabled={disabled} className="min-w-0 space-y-3">
+        {purchases.map((row, index) => {
+            const prefix = `${id}-${index}`;
+            const total = purchaseAmount(row);
+            const quantity = Number(row.quantity);
+            function update(patch: Partial<PurchaseDraft>) {
+                onChange(purchases.map(item => item === row ? { ...row, ...patch } : item));
+            }
+            return <section key={row.requestId} className="@container/buy min-w-0 space-y-3 rounded-2xl border border-blue-500/30 bg-blue-50 p-3 sm:p-4 dark:bg-slate-900/80 [&_input]:h-11 [&_input]:min-w-0 [&_input]:rounded-xl [&_input]:border-slate-500/40 [&_input]:bg-background [&_input]:text-base dark:[&_input]:bg-slate-950 [&_label]:mb-1.5 [&_label]:font-semibold [&_label]:leading-snug">
+                <header className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-lg font-bold leading-tight">
+                        <Store className="size-5 shrink-0 text-blue-500 dark:text-blue-400" />
+                        Compra externa {purchases.length > 1 && index + 1}
+                    </h3>
+                    <Button type="button" variant="ghost" className="h-10 shrink-0 rounded-lg text-slate-600 hover:text-red-500 dark:text-slate-300 dark:hover:text-red-300"
+                        aria-label={`Quitar compra ${index + 1}`} onClick={() => onChange(purchases.filter(item => item !== row))}>
+                        <Trash2 /><span className="hidden @[17rem]/buy:inline">Quitar</span>
+                    </Button>
+                </header>
+                <div>
+                    <Label htmlFor={prefix} className="sr-only">Repuesto comprado {purchases.length > 1 && index + 1}</Label>
+                    <Input id={prefix} value={row.description} onChange={e => update({ description: e.target.value })} maxLength={200} placeholder="Nombre del repuesto" />
+                    {!row.description && moduleName && moduleName.length <= 200 && <Button type="button" variant="ghost"
+                        className="mt-1 h-auto min-h-10 max-w-full whitespace-normal rounded-lg px-2 text-base text-blue-700 dark:text-blue-300"
+                        onClick={() => update({ description: moduleName })}>
+                        <Plus /><span className="min-w-0 [overflow-wrap:anywhere]">{moduleName}</span>
+                    </Button>}
+                </div>
+                <fieldset className="min-w-0">
+                    <legend className="mb-1.5 text-sm font-semibold">Proveedor</legend>
+                    <div className="grid grid-cols-2 gap-2 @[25rem]/buy:grid-cols-4">
+                        {suppliers.map(({ name, idle, selected: active }) => {
+                            const selected = row.supplier === name;
+                            return <button key={name} type="button" aria-pressed={selected}
+                                className={cn(
+                                    "relative flex min-h-13 min-w-0 items-center justify-center rounded-xl border px-1 py-2 text-base font-bold leading-tight transition-colors [overflow-wrap:anywhere] hover:border-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 @[28rem]/buy:text-lg",
+                                    selected ? active : idle
+                                )}
+                                onClick={() => update({ supplier: name })}>
+                                {selected && <span className="absolute -top-1.5 right-0 grid size-5 place-items-center rounded-full border border-current bg-slate-950 text-white">
+                                    <Check className="size-3" strokeWidth={3} />
+                                </span>}
+                                {name === "OTROS" ? "Otro" : name}
+                            </button>;
+                        })}
+                    </div>
+                </fieldset>
+                {row.supplier === "OTROS" && <div>
+                    <Label htmlFor={prefix + "-other"}>Nombre del proveedor</Label>
+                    <Input id={prefix + "-other"} value={row.otherSupplier} onChange={e => update({ otherSupplier: e.target.value })} maxLength={160} />
+                </div>}
+                <div className="grid grid-cols-1 items-end gap-3 @[18rem]/buy:grid-cols-[8.75rem_minmax(0,1fr)] @[28rem]/buy:grid-cols-[8.75rem_minmax(0,1fr)_minmax(0,1fr)]">
+                    <div>
+                        <Label htmlFor={prefix + "-qty"}>Cantidad</Label>
+                        <div className="flex items-center rounded-xl border border-slate-500/40 bg-background dark:bg-slate-950">
+                            <button type="button" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-blue-500/15 disabled:opacity-35"
+                                aria-label="Restar unidad" disabled={quantity <= 1} onClick={() => update({ quantity: String(Math.max(1, quantity - 1)) })}><Minus size={18} /></button>
+                            <Input id={prefix + "-qty"} type="number" min="1" max="1000" step="1" inputMode="numeric"
+                                className="appearance-none border-0 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                value={row.quantity} onChange={e => update({ quantity: e.target.value })} />
+                            <button type="button" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-blue-500/15 disabled:opacity-35"
+                                aria-label="Sumar unidad" disabled={quantity >= 1000} onClick={() => update({ quantity: String(Math.min(1000, quantity + 1)) })}><Plus size={18} /></button>
+                        </div>
+                    </div>
+                    <div>
+                        <Label htmlFor={prefix + "-cost"}>Costo unitario (ARS)</Label>
+                        <Input id={prefix + "-cost"} inputMode="decimal" value={row.unitCost} aria-invalid={!!row.unitCost && !externalPurchaseSchema.shape.unitCost.safeParse(row.unitCost).success}
+                            onChange={e => update({ unitCost: e.target.value })} placeholder="0,00" />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-1 @[18rem]/buy:col-span-2 @[28rem]/buy:col-span-1 @[28rem]/buy:block @[28rem]/buy:text-right">
+                        <span className="text-sm font-semibold">Total (ARS)</span>
+                        <output className="flex min-h-11 items-center text-xl font-bold tabular-nums text-emerald-700 [overflow-wrap:anywhere] dark:text-emerald-300 @[28rem]/buy:justify-end">{total ?? "—"}</output>
+                    </div>
+                </div>
+                <details className="group border-t border-slate-500/30 pt-1">
+                    <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 [&::-webkit-details-marker]:hidden">
+                        <CalendarDays className="size-4 shrink-0" />
+                        <span>{row.purchasedAt.split("-").reverse().join("/") || "Elegir fecha"} · {row.receipt ? "Comprobante cargado" : "Comprobante opcional"}</span>
+                        <ChevronDown className="ml-auto size-4 shrink-0 group-open:rotate-180" />
+                    </summary>
+                    <div className="mt-2 grid grid-cols-1 gap-3 @[25rem]/buy:grid-cols-[11rem_minmax(0,1fr)]">
+                        <div className="min-w-0"><Label htmlFor={prefix + "-date"}>Fecha de compra</Label>
+                            <Input id={prefix + "-date"} type="date" value={row.purchasedAt} onChange={e => update({ purchasedAt: e.target.value })} /></div>
+                        <div><Label htmlFor={prefix + "-receipt"}>Comprobante / referencia</Label>
+                            <Input id={prefix + "-receipt"} value={row.receipt} maxLength={160} onChange={e => update({ receipt: e.target.value })} /></div>
+                    </div>
+                </details>
+            </section>;
+        })}
+        {purchases.length < 20 && !purchases.some(row => !hasPurchaseData(row)) && <Button type="button" variant="outline"
+            className="h-auto min-h-11 w-full whitespace-normal rounded-xl border-blue-500/30 bg-blue-500/5 py-2 text-base font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"
+            onClick={() => onChange([...purchases, newPurchase()])}><Plus />{purchases.length ? "Otra compra" : "Agregar compra externa"}</Button>}
     </fieldset>;
 }

@@ -3,8 +3,7 @@
 import { PreviousDiagnosis } from "./previous-diagnosis";
 
 import { useState } from "react";
-import { ExternalPurchaseEditor } from "./external-purchase-editor";
-import type { ExternalPurchaseInput } from "@/lib/repairs/external-purchases";
+import { ExternalPurchaseEditor, readPurchases, type PurchaseDraft } from "./external-purchase-editor";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Loader2, Box, Wrench, AlertTriangle, Image } from "lucide-react";
@@ -49,8 +48,7 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
     const promisedDate = repair ? new Date(repair.promisedAt) : null;
     const isOverdue = promisedDate ? promisedDate < new Date() : false;
     const [isLoading, setIsLoading] = useState(false);
-    const [editingPurchase, setEditingPurchase] = useState(false);
-    const [externalPurchases, setExternalPurchases] = useState<ExternalPurchaseInput[]>([]);
+    const [externalPurchases, setExternalPurchases] = useState<PurchaseDraft[]>([]);
     const [selectedParts, setSelectedParts] = useState<SparePartItem[]>([]);
     const [extendTime, setExtendTime] = useState(isOverdue);
     const [viewerOpen, setViewerOpen] = useState(false);
@@ -61,6 +59,8 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
     const images = (repair.deviceImages || []).filter((url) => url && url.includes('/'));
 
     const handleConfirm = async () => {
+        const purchases = readPurchases(externalPurchases);
+        if (!purchases) return;
         setIsLoading(true);
         try {
             const result = await takeRepairAction(
@@ -68,7 +68,7 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
                 currentUserId,
                 selectedParts,
                 (isOverdue && extendTime) ? 60 : undefined,
-                externalPurchases
+                purchases
             );
 
             if (result.success) {
@@ -213,17 +213,11 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
                         </div>
                     )}
 
-                    <div className="space-y-3 pt-2">
-                        <div className="flex items-center gap-2 mb-1">
-                            <Box className="h-4 w-4 text-muted-foreground" />
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Solicitar Repuestos</h4>
-                        </div>
-                        <SparePartSelector
-                            selectedParts={selectedParts}
-                            onPartsChange={setSelectedParts}
-                            hidePrice={true}
-                        />
-                        <ExternalPurchaseEditor purchases={externalPurchases} onChange={setExternalPurchases} onEditingChange={setEditingPurchase} disabled={isLoading} />
+                    <div className="space-y-5 border-t pt-4">
+                        <fieldset className="min-w-0" disabled={isLoading}>
+                            <SparePartSelector selectedParts={selectedParts} onPartsChange={setSelectedParts} hidePrice technicianLayout />
+                        </fieldset>
+                        <ExternalPurchaseEditor deviceModel={repair.deviceModel} purchases={externalPurchases} onChange={setExternalPurchases} disabled={isLoading} />
                     </div>
                 </div>
 
@@ -234,7 +228,7 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
                         </Button>
                         <Button
                             onClick={handleConfirm}
-                            disabled={isLoading || editingPurchase || (isOverdue && !extendTime)}
+                            disabled={isLoading || (isOverdue && !extendTime)}
                             className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white font-bold h-12 sm:h-10"
                         >
                             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

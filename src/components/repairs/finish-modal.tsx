@@ -2,7 +2,7 @@
 
 import { PreviousDiagnosis } from "./previous-diagnosis";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,9 @@ import {
     CheckCircle,
     CheckCircle2,
     X,
-    Clock,
+    Pause,
+    Check,
+    MessageCircleMore,
     Search,
     AlertTriangle,
     PackageSearch,
@@ -33,7 +35,7 @@ import { FinishRepairIntakeCheck } from "./finish-repair-intake-check";
 import { FinishRepairEvidence } from "./finish-repair-evidence";
 import type { RepairAccessType } from "@/lib/repairs/intake";
 
-import { AddPartDialog } from "./add-part-dialog";
+import { PartsForm } from "./add-part-dialog";
 import { getFinishRepairParts } from "@/actions/repairs/finish-parts";
 
 import { canIdentifyModule, isModulePurchase, isScreenRepair } from "@/lib/repairs/module-supplier";
@@ -76,12 +78,42 @@ interface FinishRepairModalProps {
 }
 
 const finishStatuses = [
-    { id: 4, name: "PAUSADO", icon: Clock, bg: "bg-orange-500/15", border: "border-orange-500/40", text: "text-orange-400", activeBg: "bg-orange-600", glow: "shadow-[0_0_15px_rgba(249,115,22,0.3)]" },
-    { id: 5, name: "FINALIZADO OK", icon: CheckCircle2, bg: "bg-emerald-500/15", border: "border-emerald-500/40", text: "text-emerald-400", activeBg: "bg-emerald-600", glow: "shadow-[0_0_15px_rgba(16,185,129,0.3)]" },
-    { id: 6, name: "NO REPARADO", icon: X, bg: "bg-red-500/15", border: "border-red-500/40", text: "text-red-400", activeBg: "bg-red-600", glow: "shadow-[0_0_15px_rgba(239,68,68,0.3)]" },
-    { id: 7, name: "DIAGNOSTICADO", icon: Search, bg: "bg-blue-500/15", border: "border-blue-500/40", text: "text-blue-400", activeBg: "bg-blue-600", glow: "shadow-[0_0_15px_rgba(59,130,246,0.3)]" },
-    { id: 8, name: "ESPERANDO CONF.", icon: AlertTriangle, bg: "bg-amber-500/15", border: "border-amber-500/40", text: "text-amber-400", activeBg: "bg-amber-600", glow: "shadow-[0_0_15px_rgba(245,158,11,0.3)]" },
-    { id: 9, name: "ESPERANDO REP.", icon: PackageSearch, bg: "bg-violet-500/15", border: "border-violet-500/40", text: "text-violet-400", activeBg: "bg-violet-600", glow: "shadow-[0_0_15px_rgba(139,92,246,0.3)]" },
+    {
+        id: REPAIR_STATUS.PAUSED, name: "Pausado", icon: Pause,
+        bg: "bg-orange-500/15", border: "border-orange-500/40", text: "text-orange-300",
+        selected: "bg-orange-300 border-orange-200", activeBg: "bg-orange-700",
+        glow: "shadow-[0_0_15px_rgba(249,115,22,0.3)]"
+    },
+    {
+        id: REPAIR_STATUS.OK, name: "Finalizado OK", icon: CheckCircle2,
+        bg: "bg-emerald-500/15", border: "border-emerald-500/40", text: "text-emerald-300",
+        selected: "bg-emerald-300 border-emerald-200", activeBg: "bg-emerald-700",
+        glow: "shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+    },
+    {
+        id: REPAIR_STATUS.NO_REPAIR, name: "No reparado", icon: X,
+        bg: "bg-red-500/15", border: "border-red-500/40", text: "text-red-300",
+        selected: "bg-red-300 border-red-200", activeBg: "bg-red-700",
+        glow: "shadow-[0_0_15px_rgba(239,68,68,0.3)]"
+    },
+    {
+        id: REPAIR_STATUS.DIAGNOSED, name: "Diagnosticado", icon: Search,
+        bg: "bg-blue-500/15", border: "border-blue-500/40", text: "text-blue-300",
+        selected: "bg-blue-300 border-blue-200", activeBg: "bg-blue-700",
+        glow: "shadow-[0_0_15px_rgba(59,130,246,0.3)]"
+    },
+    {
+        id: REPAIR_STATUS.WAITING_CONFIRMATION, name: "Esperando confirmación", icon: MessageCircleMore,
+        bg: "bg-amber-500/15", border: "border-amber-500/40", text: "text-amber-300",
+        selected: "bg-amber-300 border-amber-200", activeBg: "bg-amber-700",
+        glow: "shadow-[0_0_15px_rgba(245,158,11,0.3)]"
+    },
+    {
+        id: REPAIR_STATUS.WAITING_PARTS, name: "Esperando repuestos", icon: PackageSearch,
+        bg: "bg-violet-500/15", border: "border-violet-500/40", text: "text-violet-300",
+        selected: "bg-violet-300 border-violet-200", activeBg: "bg-violet-700",
+        glow: "shadow-[0_0_15px_rgba(139,92,246,0.3)]"
+    },
 ];
 
 export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: FinishRepairModalProps) {
@@ -101,9 +133,12 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const [newImages, setNewImages] = useState<File[]>([]);
     const [withoutParts, setWithoutParts] = useState(false);
     const [partsToReturn, setPartsToReturn] = useState<Set<string>>(new Set());
-    const [wasEnhanced, setWasEnhanced] = useState(false);
+    const [aiReview, setAiReview] = useState<"original" | "applied">();
+    const formStart = useRef<HTMLDivElement>(null);
     const [showAiWarning, setShowAiWarning] = useState(false);
 
+    const pendingPurchase = useRef<string | undefined>(undefined);
+    const [suggestion, setSuggestion] = useState<string>();
     const [initialModule, setInitialModule] = useState<string>();
     const [showAddPart, setShowAddPart] = useState(false);
     const [boughtModule, setBoughtModule] = useState(false);
@@ -112,7 +147,14 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
     const [partsState, setPartsState] = useState<Awaited<ReturnType<typeof getFinishRepairParts>> | null>(null);
     const [partsError, setPartsError] = useState(false);
     useEffect(() => {
+        if (showAddPart) formStart.current?.scrollIntoView({ block: "start" });
+    }, [showAddPart]);
+    useEffect(() => {
         if (isOpen) {
+            pendingPurchase.current = undefined;
+            setModuleSource("");
+            setShowAddPart(false);
+            setSuggestion(undefined);
             setBoughtModule(false);
             setPartsToReturn(new Set());
             setShowAiWarning(false);
@@ -127,7 +169,6 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
         let active = true;
         setPartsState(null);
         setWithoutParts(false);
-        setModuleSource("");
         setPartsError(false);
         const timer = window.setTimeout(() => {
             if (active) setPartsError(true);
@@ -136,6 +177,14 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
             if (!active) return;
             setPartsError(false);
             setPartsState(result);
+            const saved = pendingPurchase.current && result.externalPurchases.find(p => p.requestId === pendingPurchase.current);
+            pendingPurchase.current = undefined;
+            setModuleSource(previous => {
+                if (saved && isModulePurchase(saved.description, repair.deviceModel, repair.deviceBrand)) return saved.id;
+                return ["none", "customer", "local"].includes(previous) ||
+                    result.externalPurchases.some(p => p.id === previous && p.supplier.trim() &&
+                        (isModulePurchase(p.description, repair.deviceModel, repair.deviceBrand) || canIdentifyModule(p.description))) ? previous : "";
+            });
             setPartsToReturn(previous => new Set(result.parts.filter(part => previous.has(part.id)).map(part => part.id)));
         }).catch(() => { if (active) setPartsError(true); })
             .finally(() => window.clearTimeout(timer));
@@ -143,7 +192,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
             active = false;
             window.clearTimeout(timer);
         };
-    }, [isOpen, repair.id, partsRevision]);
+    }, [isOpen, repair.id, partsRevision, repair.deviceModel, repair.deviceBrand]);
     const assignedParts = partsState?.parts ?? repair.parts ?? [];
 
     const usesLocalPart = Number(statusId) !== REPAIR_STATUS.NO_REPAIR && assignedParts.some(part => !partsToReturn.has(part.id));
@@ -200,12 +249,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
             const res = await fetch("/api/cerebro/enhance-diagnosis", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    diagnosis: trimmed,
-                    deviceBrand: repair.deviceBrand,
-                    deviceModel: repair.deviceModel,
-                    problemDescription: repair.problemDescription,
-                }),
+                body: JSON.stringify({ diagnosis: trimmed }),
             });
             const data = await res.json();
             if (!res.ok) {
@@ -217,14 +261,14 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                 return;
             }
             if (data.preservedOriginal || !data.improved?.trim() || data.improved.trim() === trimmed) {
+                setAiReview("original");
                 setEnhanceError(data.preservedOriginal
                     ? "La IA propuso información no respaldada por tu informe. Conservamos el original; podés precisar el texto e intentar nuevamente."
                     : "La IA no propuso cambios al informe. Se conservó el texto original.");
                 return;
             }
-            setDiagnosis(data.improved);
-            setWasEnhanced(true);
-            toast.success("Informe mejorado con Cerebro IA.");
+            setSuggestion(data.improved);
+            document.getElementById("diagnosis")?.scrollIntoView({ block: "center" });
         } catch {
             toast.error("Error de conexión al mejorar el diagnóstico.");
         } finally {
@@ -242,7 +286,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
         if (missingSource) return toast.error("Indicá si reemplazaste el módulo.");
         if (missingParts) return toast.error("Asigná un repuesto o destildá «Requiere repuestos».");
         // 🧠 ADVERTENCIA: ¿Confirmar sin IA? (Se activa para cualquier estado excepto PAUSADO)
-        if (!wasEnhanced && !forceNoAi && diagnosis.length > 2 && [5, 6, 7, 8, 9].includes(parseInt(statusId))) {
+        if (!aiReview && !forceNoAi && diagnosis.length > 2 && [5, 6, 7, 8, 9].includes(parseInt(statusId))) {
             setShowAiWarning(true);
             return;
         }
@@ -320,7 +364,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                     )}
                                 </div>
                                 <div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-slate-800 text-slate-300 border border-slate-700">
                                             Cierre de Trabajo
                                         </span>
@@ -363,18 +407,17 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                     {/* Content Grid */}
                     <div className="p-4 sm:p-6 space-y-4">
                         
-                        {/* 1. Status Selection Buttons (Grid of 6) */}
-                        <div className="space-y-1.5">
-                            <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 pl-1">
-                                1. Selecciona el Estado de la Reparación
-                            </Label>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                        <fieldset className="@container/status min-w-0">
+                            <legend className="mb-3 text-lg font-bold text-slate-100">Estado de la reparación</legend>
+                            <div className="grid grid-cols-2 gap-2 @[52rem]/status:grid-cols-3 @[32rem]/status:gap-3">
                                 {finishStatuses.map((s) => {
                                     const isSelected = statusId === s.id.toString();
                                     const Icon = s.icon;
                                     return (
                                         <button
                                             key={s.id}
+                                            aria-pressed={isSelected}
+                                            disabled={showAddPart || isLoading}
                                             type="button"
                                             onClick={() => {
                                                 if (isSelected) return;
@@ -384,29 +427,25 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                                 setBoughtModule(false);
                                             }}
                                             className={cn(
-                                                "relative flex flex-col items-center justify-center p-3 rounded-xl border transition-all text-center gap-1.5 select-none",
-                                                isSelected
-                                                    ? `${s.activeBg} text-white border-white/80 ${s.glow} scale-[1.03] z-10 font-black shadow-lg`
-                                                    : `${s.bg} ${s.border} ${s.text} hover:scale-[1.01] hover:border-slate-600 bg-slate-900/60`
+                                                "relative flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 py-2 text-center text-[15px] font-bold leading-tight transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60",
+                                                "@[19rem]/status:text-base @[32rem]/status:min-h-16 @[32rem]/status:flex-row @[32rem]/status:justify-start @[32rem]/status:gap-3 @[32rem]/status:px-3 @[32rem]/status:text-left @[61rem]/status:text-lg",
+                                                isSelected ? `${s.selected} text-slate-950` : `${s.bg} ${s.border} ${s.text} enabled:hover:border-current`
                                             )}
                                         >
-                                            <Icon className={cn("w-4 h-4", isSelected ? "text-white" : s.text)} />
-                                            <span className={cn(
-                                                "text-[9px] font-black uppercase tracking-wider leading-tight",
-                                                isSelected ? "text-white drop-shadow-sm" : "text-slate-300"
-                                            )}>
-                                                {s.name}
+                                            <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl @[32rem]/status:size-10",
+                                                isSelected ? "bg-slate-950/10" : s.bg)}>
+                                                <Icon className="size-5 @[32rem]/status:size-6" />
                                             </span>
-                                            {isSelected && (
-                                                <div className="absolute top-1.5 right-1.5 bg-white text-slate-950 rounded-full p-0.5 shadow-sm">
-                                                    <CheckCircle2 className="w-2.5 h-2.5" />
-                                                </div>
-                                            )}
+                                            <span className="min-w-0 [overflow-wrap:anywhere]">{s.name}</span>
+                                            <span className={cn("absolute top-2 right-2 grid size-4 shrink-0 place-items-center rounded-full border @[32rem]/status:static @[32rem]/status:ml-auto @[32rem]/status:size-5",
+                                                isSelected ? "border-slate-950 bg-slate-950 text-white" : "border-current opacity-50")}>
+                                                {isSelected && <Check className="size-3.5" strokeWidth={3} />}
+                                            </span>
                                         </button>
                                     );
                                 })}
                             </div>
-                        </div>
+                        </fieldset>
 
                         {repair.isWarranty && (
                             <div className="space-y-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-slate-100">
@@ -457,7 +496,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                             </div>
 
                             {/* Right Column (7 cols): Technical Report & Final Controls */}
-                            <div className="lg:col-span-7 space-y-3">
+                            <div className="min-w-0 lg:col-span-7 space-y-3">
                                 
                                 {/* Technical Diagnosis Textarea */}
                                 <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-2 shadow-inner">
@@ -468,7 +507,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                                 Informe Técnico / Trabajo Realizado
                                             </Label>
                                         </div>
-                                        {wasEnhanced && (
+                                        {aiReview === "applied" && (
                                             <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-full border border-violet-500/30">
                                                 <Sparkles className="w-2.5 h-2.5" /> IA Optimizada
                                             </span>
@@ -481,13 +520,22 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                         disabled={isEnhancing || isLoading}
                                         onChange={(e) => {
                                             setDiagnosis(e.target.value);
-                                            setWasEnhanced(false);
+                                            setSuggestion(undefined);
+                                            setAiReview(undefined);
                                             setEnhanceError(null);
                                         }}
                                         placeholder="Detalla el trabajo realizado, cambios de componentes, pruebas de funcionamiento..."
-                                        className="h-28 min-h-[110px] resize-none rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs font-bold text-white transition-all placeholder:text-slate-600 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/30"
+                                        className="h-28 min-h-[110px] resize-none rounded-xl border border-slate-800 bg-slate-950 p-3 text-base font-medium text-white transition-all placeholder:text-slate-400 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/30"
                                     />
 
+                                    {suggestion && <div role="status" className="space-y-3 rounded-xl border border-violet-500/50 bg-violet-950/30 p-3">
+                                        <p className="font-semibold text-violet-200">Corrección sugerida</p>
+                                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{suggestion}</p>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button type="button" onClick={() => { setDiagnosis(suggestion); setAiReview("applied"); setSuggestion(undefined); }}>Aplicar</Button>
+                                            <Button type="button" variant="outline" onClick={() => { setSuggestion(undefined); setAiReview("original"); }}>Usar original</Button>
+                                        </div>
+                                    </div>}
                                     {enhanceError && (
                                         <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-950/40 border border-amber-700/50 text-amber-300 text-[10px] font-bold leading-relaxed">
                                             <AlertTriangle size={12} className="mt-0.5 shrink-0" />
@@ -550,27 +598,37 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-3">
+                                <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-3 [overflow-wrap:anywhere]">
                                     {partsState && (completed || (boughtModule && candidates.length > 0)) && (
                                         <div className="space-y-1 text-sm text-slate-200">
-                                            <label htmlFor="finish-module" className="font-bold">{completed ? "¿Reemplazaste el módulo?" : "Compra del módulo"}</label>
-                                            <select id="finish-module" value={moduleSource} onChange={event => {
-                                                if (event.target.value === "add-purchase") {
-                                                    setInitialModule(`Módulo ${repair.deviceModel}`);
-                                                    setShowAddPart(true);
-                                                    return;
-                                                }
-                                                if (event.target.value !== "none") setWithoutParts(false);
-                                                setModuleSource(event.target.value);
-                                            }} disabled={isLoading || preparingImages} className="block w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2">
-                                                <option value="">{completed ? "Elegí una opción" : "Verificar automáticamente"}</option>
-                                                {completed && <option value="none">No, no lo reemplacé</option>}
-                                                {completed && <option value="local">Sí, usé un módulo del local</option>}
-                                                {completed && <option value="customer">Sí, lo trajo el cliente</option>}
-                                                {candidates.map(p => <option key={p.id} value={p.id}>Compra · {p.description} · {p.supplier}</option>)}
-                                                {completed && <option value="add-purchase">Sí, registrar una compra externa…</option>}
-                                            </select>
-                                            {completed && !moduleSource && <p className="text-xs text-amber-300">Si hiciste un jumper sin cambiar el módulo, elegí «No». Si lo compraste, seleccioná la compra o agregala abajo.</p>}
+                                            <fieldset disabled={isLoading || preparingImages || showAddPart || isEnhancing} className="min-w-0">
+                                                <legend className="mb-2 text-lg font-bold">{completed ? "¿Reemplazaste el módulo?" : "Compra del módulo"}</legend>
+                                                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
+                                                    {[
+                                                        ...(completed ? [
+                                                            ["none", "No lo reemplacé"], ["local", "Sí, del local"],
+                                                            ["customer", "Lo trajo el cliente"], ["add-purchase", "Compra externa"],
+                                                        ] : [["", "Verificar automáticamente"]]),
+                                                        ...candidates.map(p => [p.id, p.description + " · " + p.supplier]),
+                                                    ].map(([value, label]) => (
+                                                        <button type="button" key={value} aria-pressed={value === moduleSource}
+                                                            className={cn("flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-center text-base font-bold leading-snug [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-white",
+                                                                value === moduleSource ? "border-emerald-400 bg-emerald-900 text-emerald-50" : "border-slate-600 bg-slate-950 hover:bg-slate-800")}
+                                                            onClick={() => {
+                                                                if (value === "add-purchase") {
+                                                                    setInitialModule(`Módulo ${repair.deviceModel}`);
+                                                                    setShowAddPart(true);
+                                                                    return;
+                                                                }
+                                                                if (value !== "none") setWithoutParts(false);
+                                                                setModuleSource(value);
+                                                            }}>
+                                                            {value === moduleSource && <CheckCircle2 className="size-5 shrink-0" />}
+                                                            <span className="min-w-0">{label}</span>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </fieldset>
                                             {moduleSource === "none" && isScreenRepair(repair.problemDescription ?? "", diagnosis) &&
                                                 <p className="text-xs text-amber-300">El texto menciona un cambio. Si solo era una recomendación, podés continuar sin reemplazo.</p>}
                                             {moduleSource === "customer" && <p className="text-xs text-slate-400">Queda registrado sin compra ni consumo del local.</p>}
@@ -592,7 +650,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                         </p>
                                     )}
                                     {(Number(statusId) === REPAIR_STATUS.DIAGNOSED || Number(statusId) === REPAIR_STATUS.NO_REPAIR) && <label className="flex items-center gap-2 text-sm">
-                                        <Checkbox checked={boughtModule} onCheckedChange={value => { setBoughtModule(value === true); setModuleSource(""); }} disabled={isLoading} />
+                                        <Checkbox checked={boughtModule} onCheckedChange={value => { setBoughtModule(value === true); setModuleSource(""); }} disabled={isLoading || showAddPart} />
                                         Compré un módulo aunque el equipo sigue fallando
                                     </label>}
                                     {partsState ? <ul className="text-xs text-slate-300 space-y-1">
@@ -605,7 +663,17 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                                         {assignedParts.length + partsState.externalPurchases.length === 0 && <li>Sin repuestos asignados.</li>}
                                     </ul> : <p className="text-xs text-amber-300">{partsError ? "No se pudieron cargar los repuestos." : "Verificando repuestos…"}</p>}
                                     {partsError && <Button type="button" variant="outline" onClick={() => setPartsRevision(value => value + 1)}>Reintentar</Button>}
-                                    <Button type="button" variant="outline" disabled={isLoading || isEnhancing} className="h-auto w-full whitespace-normal py-2" onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuesto del local o externo</Button>
+                                    {showAddPart ? (
+                                        <div ref={formStart} className="min-w-0 scroll-mt-3 rounded-xl bg-background px-1 pt-3 text-foreground sm:px-3">
+                                            <PartsForm repair={repair} currentUserId={currentUserId} initialModule={initialModule}
+                                                isLoading={isLoading} setIsLoading={setIsLoading} onClose={() => setShowAddPart(false)}
+                                                onSaved={requestId => {
+                                                    pendingPurchase.current = requestId;
+                                                    setPartsState(null);
+                                                    setPartsRevision(value => value + 1);
+                                                }} />
+                                        </div>
+                                    ) : <Button type="button" variant="outline" disabled={isLoading || isEnhancing || preparingImages} className="h-auto min-h-12 w-full whitespace-normal py-2 text-base" onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuestos</Button>}
                                 </div>
 
                                 {/* Spare Parts Return Checklist (if parts are assigned) */}
@@ -662,7 +730,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                             <Button
                                 type="button"
                                 onClick={enhanceDiagnosis}
-                                disabled={isEnhancing || !diagnosis.trim()}
+                                disabled={isEnhancing || showAddPart || isLoading || !!suggestion || !diagnosis.trim()}
                                 className="sm:flex-1 h-11 border border-violet-500/40 bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 font-black uppercase tracking-wider rounded-xl text-xs transition-all disabled:opacity-40 flex items-center justify-center gap-2"
                             >
                                 {isEnhancing ? (
@@ -676,7 +744,7 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                             <Button
                                 type="button"
                                 onClick={() => submitRepair()}
-                                disabled={isLoading || preparingImages || isEnhancing || !statusId || !partsState || missingParts || missingSource}
+                                disabled={isLoading || preparingImages || isEnhancing || showAddPart || !!suggestion || !statusId || !partsState || missingParts || missingSource}
                                 className={cn(
                                     "sm:flex-1 h-11 font-black uppercase tracking-wider rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-2",
                                     activeStatus
@@ -748,10 +816,6 @@ export function FinishRepairModal({ repair, currentUserId, isOpen, onClose }: Fi
                 </DialogContent>
             </Dialog>
 
-            {showAddPart && <AddPartDialog initialModule={initialModule} repair={repair} currentUserId={currentUserId} isOpen onClose={() => setShowAddPart(false)} onSaved={() => {
-                setPartsState(null);
-                setPartsRevision(value => value + 1);
-            }} />}
             <style jsx global>{`
                 .custom-scrollbar::-webkit-scrollbar {
                     width: 6px;

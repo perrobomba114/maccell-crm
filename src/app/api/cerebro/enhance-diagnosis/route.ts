@@ -108,12 +108,12 @@ export async function POST(req: NextRequest) {
 
         if (text) {
             let resolved = resolveEnhancedDiagnosis(diagnosis, text);
-            if (resolved.preservedOriginal || resolved.improved === diagnosis) {
+            if (resolved.preservedOriginal) {
                 try {
                     const retry = await generateText({
                         model: createFallbackModel(configurations, selected => { selection.current = selected; }) as unknown as LanguageModel,
                         system: REPAIR_DIAGNOSIS_ENHANCEMENT_SYSTEM_PROMPT,
-                        prompt: `${prompt}\n\nLa propuesta anterior fue descartada. Reescribí con cambios de ortografía y redacción solamente. No agregues acciones ni pruebas. Conservá todas las negaciones. Familias de acciones no respaldadas: ${resolved.unsupportedActions.join(", ") || "ninguna; evitá copiar literalmente si hay errores"}.`,
+                        prompt: `${prompt}\n\nLa propuesta anterior alteró el contenido. Copiá todas las palabras en orden. Solo ajustá tildes y puntuación. Ante la duda devolvé el original.`,
                         temperature: 0,
                         maxOutputTokens: 2048,
                         maxRetries: 0,

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Loader2, Trash2, Search } from "lucide-react";
+import { Loader2, Trash2, Search, Package } from "lucide-react";
 import { searchSparePartsAction } from "@/lib/actions/repairs";
 import { cn } from "@/lib/utils";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -29,6 +29,7 @@ interface SparePartSelectorProps {
     onPartsChange: (parts: SparePartItem[]) => void;
     maxParts?: number;
     hidePrice?: boolean;
+    technicianLayout?: boolean;
 }
 
 type SparePartSearchResult = SparePartItem & {
@@ -47,7 +48,7 @@ function findExactScannedPart(parts: SparePartSearchResult[], code: string) {
     });
 }
 
-export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, hidePrice = false }: SparePartSelectorProps) {
+export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, hidePrice = false, technicianLayout = false }: SparePartSelectorProps) {
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState<SparePartSearchResult[]>([]);
@@ -101,11 +102,17 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
     };
 
     return (
-        <div className="space-y-3">
-            <div className="flex items-center justify-between">
+        <div className={technicianLayout ? "@container/stock space-y-2" : "space-y-3"}>
+            {technicianLayout ? <div className="flex items-center gap-2">
+                <Package className="size-5 shrink-0 text-emerald-500" />
+                <h3 className="text-lg font-bold">Stock del local</h3>
+                <span className="ml-auto shrink-0 rounded-lg bg-emerald-500/10 px-2 py-1 text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                    {selectedParts.length} / {maxParts}
+                </span>
+            </div> : <div className="flex items-center justify-between">
                 <Label className="text-sm font-semibold">Repuestos ({selectedParts.length}/{maxParts})</Label>
                 {selectedParts.length > 0 && <span className="text-xs text-muted-foreground">{selectedParts.length} seleccionados</span>}
-            </div>
+            </div>}
 
             <div className="flex gap-2">
                 <Popover open={open} onOpenChange={setOpen}>
@@ -113,11 +120,13 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
                         <Button
                             variant="outline"
                             role="combobox"
-                            className="flex-1 justify-between h-10 border-input bg-background"
+                            className={cn("min-w-0 flex-1 justify-between h-auto min-h-12 whitespace-normal px-2 py-2 text-base border-input bg-background",
+                                technicianLayout && "justify-start rounded-xl border-slate-500/40 px-3 text-left dark:bg-slate-900/70")}
                             disabled={selectedParts.length >= maxParts}
                         >
-                            {selectedParts.length >= maxParts ? "Máximo alcanzado" : "Buscar repuesto..."}
-                            <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            {technicianLayout && <Search className="size-5 shrink-0 text-emerald-500" />}
+                            {selectedParts.length >= maxParts ? "Máximo alcanzado" : technicianLayout ? <span>Buscar<span className="hidden @[18rem]/stock:inline"> por nombre o código</span></span> : "Buscar repuesto..."}
+                            {!technicianLayout && <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />}
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[calc(100vw-3rem)] sm:w-[500px] p-0" align="start">
@@ -168,9 +177,12 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
                     variant="outline"
                     size="icon"
                     onClick={() => setShowScanner(true)}
+                    className={cn("size-12 shrink-0", technicianLayout && "rounded-xl border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 @[25rem]/stock:w-auto @[25rem]/stock:px-4")}
+                    disabled={technicianLayout && selectedParts.length >= maxParts}
                     title="Escanear código de barras"
                 >
-                    <Barcode className="h-5 w-5" />
+                    <Barcode className="size-5" />
+                    {technicianLayout && <span className="hidden text-base font-semibold @[25rem]/stock:inline">Escanear</span>}
                 </Button>
             </div>
 
@@ -221,7 +233,7 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
                 </DialogContent>
             </Dialog>
 
-            <div className="space-y-2">
+            <div className="space-y-2 empty:hidden">
                 {selectedParts.map((part) => (
                     <div key={part.id} className="flex items-center justify-between p-2 rounded-md bg-secondary/50 border border-secondary">
                         <div className="flex-1 min-w-0 mr-2">

@@ -10,7 +10,7 @@ export async function getFinishRepairParts(repairId: string) {
         where: { id: repairId, assignedUserId: actor.id },
         select: {
             parts: { select: { id: true, sparePart: { select: { name: true } } } },
-            externalPurchases: { select: { id: true, description: true, supplier: true } },
+            externalPurchases: { select: { id: true, requestId: true, description: true, supplier: true } },
         },
     });
     if (!repair) throw new Error("No tenés asignada esta reparación");
