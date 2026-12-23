@@ -11,8 +11,8 @@ import {
     queueBarcodeCameraTransition,
 } from "@/lib/barcode-scanner-lifecycle";
 
-interface UseBarcodeScannerOptions {
-    onResult: (result: string) => boolean | void | Promise<boolean | void>;
+export interface UseBarcodeScannerOptions {
+    onResult: (code: string, signal: AbortSignal) => Promise<"next" | "close" | "retry">;
     onClose: () => void;
 }
 
@@ -22,6 +22,7 @@ export function useBarcodeScanner({ onResult, onClose }: UseBarcodeScannerOption
     const onResultRef = useRef(onResult);
     const onCloseRef = useRef(onClose);
     const stopScannerRef = useRef<() => Promise<void>>(async () => undefined);
+    const sessionRef = useRef<AbortController | null>(null);
     const closingRef = useRef(false);
     const stabilizerRef = useRef(createBarcodeDetectionStabilizer({ requiredMatches: 3, minLength: 4 }));
     const hasScannedRef = useRef(false);
@@ -42,6 +43,7 @@ export function useBarcodeScanner({ onResult, onClose }: UseBarcodeScannerOption
         if (closingRef.current) return;
 
         closingRef.current = true;
+        sessionRef.current?.abort();
         setIsClosing(true);
         try {
             const stopScanner = stopScannerRef.current;
@@ -61,6 +63,13 @@ export function useBarcodeScanner({ onResult, onClose }: UseBarcodeScannerOption
             return;
         }
 
+        const stabilizer = stabilizerRef.current;
+        const session = new AbortController();
+        sessionRef.current = session;
+        const onVisibilityChange = () => {
+            if (document.hidden) void shutdownAndClose();
+        };
+        document.addEventListener("visibilitychange", onVisibilityChange);
         let mounted = true;
 
         const handleDecodedText = async (decodedText: string) => {
@@ -72,28 +81,29 @@ export function useBarcodeScanner({ onResult, onClose }: UseBarcodeScannerOption
             setIsResolving(true);
 
             try {
-                const shouldKeepLocked = await onResultRef.current(code);
-                if (mounted && shouldKeepLocked === true) {
+                const action = await onResultRef.current(code, session.signal);
+                if (!mounted || session.signal.aborted) return;
+                if (action === "close") {
                     await shutdownAndClose();
-                } else if (mounted && shouldKeepLocked === false) {
-                    hasScannedRef.current = false;
-                    stabilizerRef.current.reset();
-                    setDetectedCode(null);
-                    setIsResolving(false);
+                    return;
                 }
+                stabilizer.reset(code);
+                hasScannedRef.current = false;
+                if (action === "next") setDetectedCode(null);
+                setIsResolving(false);
             } catch (resultError) {
                 if (!mounted) return;
                 console.warn("Scanner result warning:", resultError);
                 hasScannedRef.current = false;
-                stabilizerRef.current.reset();
+                stabilizer.reset();
                 setDetectedCode(null);
                 setIsResolving(false);
             }
         };
 
         const handleDetected = (result: QuaggaJSResultObject) => {
-            if (hasScannedRef.current) return;
-            const code = stabilizerRef.current.push(result.codeResult?.code);
+            if (session.signal.aborted || hasScannedRef.current) return;
+            const code = stabilizer.push(result.codeResult?.code);
             if (code) void handleDecodedText(code);
         };
 
@@ -105,10 +115,10 @@ export function useBarcodeScanner({ onResult, onClose }: UseBarcodeScannerOption
                 setIsScanning(false);
                 const quaggaModule = await import("@ericblade/quagga2");
                 const quagga = quaggaModule.default;
-                if (!mounted) return;
+                if (!mounted || session.signal.aborted) return;
 
                 quaggaRef.current = quagga;
-                stabilizerRef.current.reset();
+                stabilizer.reset();
                 const stopScanner = createBarcodeScannerShutdown(quagga, handleDetected);
                 stopScannerRef.current = stopScanner;
 
@@ -133,7 +143,7 @@ export function useBarcodeScanner({ onResult, onClose }: UseBarcodeScannerOption
                     canvas: { createOverlay: false },
                 }));
 
-                if (!mounted) {
+                if (!mounted || session.signal.aborted) {
                     await stopScanner();
                     return;
                 }
@@ -178,10 +188,12 @@ export function useBarcodeScanner({ onResult, onClose }: UseBarcodeScannerOption
 
         return () => {
             mounted = false;
+            session.abort();
+            document.removeEventListener("visibilitychange", onVisibilityChange);
             void stopScannerRef.current().catch(cleanupError => {
                 console.warn("Scanner cleanup warning:", cleanupError);
             });
-            stabilizerRef.current.reset();
+            stabilizer.reset();
             quaggaRef.current = null;
         };
     }, [shutdownAndClose]);
@@ -213,5 +225,9 @@ export function useBarcodeScanner({ onResult, onClose }: UseBarcodeScannerOption
         isClosing,
         shutdownAndClose,
         handleToggleTorch,
+        retryCode: () => {
+            stabilizerRef.current.reset();
+            setDetectedCode(null);
+        },
     };
 }

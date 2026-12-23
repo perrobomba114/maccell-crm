@@ -47,7 +47,7 @@ export function hasPurchaseData(row: PurchaseDraft) {
     return Boolean(row.description.trim() || row.supplier || row.unitCost || row.receipt || row.quantity !== "1");
 }
 
-export function readPurchases(rows: PurchaseDraft[]) {
+export function readPurchases(rows: PurchaseDraft[], onInvalid?: (index: number) => void) {
     const filled = rows.filter(hasPurchaseData);
     const parsed = externalPurchasesSchema.safeParse(filled.map(row => ({
         ...row, quantity: Number(row.quantity),
@@ -56,7 +56,9 @@ export function readPurchases(rows: PurchaseDraft[]) {
     if (parsed.success) return parsed.data;
     const issue = parsed.error.issues[0];
     const message = issue.path[1] === "quantity" ? "Ingresá una cantidad entera entre 1 y 1000." : issue.message;
-    toast.error(`Compra ${rows.indexOf(filled[Number(issue.path[0])]) + 1} · ${message}`);
+    const index = Math.max(0, rows.indexOf(filled[Number(issue.path[0])]));
+    onInvalid?.(index);
+    toast.error(`Compra ${index + 1} · ${message}`);
     return null;
 }
 
@@ -70,41 +72,56 @@ function purchaseAmount(row: PurchaseDraft) {
     return ars.format(cents * result.data.quantity / 100);
 }
 
-export function ExternalPurchaseEditor({ purchases, onChange, disabled, deviceModel }: {
+export function ExternalPurchaseEditor({ purchases, onChange, disabled, deviceModel, page, onPageChange }: {
+    page?: number;
+    onPageChange?: (page: number) => void;
     purchases: PurchaseDraft[];
     onChange: (purchases: PurchaseDraft[]) => void;
     disabled: boolean;
     deviceModel?: string;
 }) {
     const id = useId();
+    const canAdd = purchases.length < 20 && !purchases.some(row => !hasPurchaseData(row));
+    const addRow = () => onChange([...purchases, newPurchase()]);
     const moduleName = deviceModel?.trim() && `Módulo ${deviceModel.trim()}`;
     return <fieldset disabled={disabled} className="min-w-0 space-y-3">
         {purchases.map((row, index) => {
+            if (page !== undefined && page !== index) return null;
             const prefix = `${id}-${index}`;
             const total = purchaseAmount(row);
+            const quickModule = !row.description && moduleName && moduleName.length <= 200 ? moduleName : undefined;
             const quantity = Number(row.quantity);
             function update(patch: Partial<PurchaseDraft>) {
                 onChange(purchases.map(item => item === row ? { ...row, ...patch } : item));
             }
-            return <section key={row.requestId} className="@container/buy min-w-0 space-y-3 rounded-2xl border border-blue-500/30 bg-blue-50 p-3 sm:p-4 dark:bg-slate-900/80 [&_input]:h-11 [&_input]:min-w-0 [&_input]:rounded-xl [&_input]:border-slate-500/40 [&_input]:bg-background [&_input]:text-base dark:[&_input]:bg-slate-950 [&_label]:mb-1.5 [&_label]:font-semibold [&_label]:leading-snug">
+            return <section key={row.requestId} className="@container/buy min-w-0 space-y-2 sm:space-y-3 rounded-2xl border border-blue-500/30 bg-blue-50 p-2 sm:p-4 dark:bg-slate-900/80 [&_input]:h-11 [&_input]:min-w-0 [&_input]:rounded-xl [&_input]:border-slate-500/40 [&_input]:bg-background [&_input]:text-base dark:[&_input]:bg-slate-950 [&_label]:mb-1.5 [&_label]:font-semibold [&_label]:leading-snug">
                 <header className="flex items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-2 text-lg font-bold leading-tight">
-                        <Store className="size-5 shrink-0 text-blue-500 dark:text-blue-400" />
-                        Compra externa {purchases.length > 1 && index + 1}
+                    <h3 className={cn("flex min-w-0 items-center gap-1.5 text-base font-bold leading-tight sm:text-lg",
+                        quickModule && purchases.length === 1 && page !== undefined && "max-md:sr-only")}>
+                        <Store className="hidden size-5 shrink-0 text-blue-500 dark:text-blue-400 @[25rem]/buy:block" />
+                        {page !== undefined && purchases.length > 1 ? (
+                            <select aria-label="Compra para editar" className="min-h-10 w-full min-w-0 rounded-lg bg-background px-1 text-sm text-foreground" value={page} onChange={e => onPageChange?.(Number(e.target.value))}>
+                                {purchases.map((p, i) => <option key={p.requestId} value={i}>Compra {i + 1} de {purchases.length}</option>)}
+                            </select>
+                        ) : <>Compra externa {purchases.length > 1 && index + 1}</>}
                     </h3>
+                    {quickModule && !canAdd && <Button type="button" variant="ghost"
+                        className="h-auto min-h-10 min-w-0 shrink whitespace-normal rounded-lg px-1 text-sm text-blue-700 dark:text-blue-300"
+                        onClick={() => update({ description: quickModule })}>
+                        <Plus /><span className="min-w-0 [overflow-wrap:anywhere]">{quickModule}</span>
+                    </Button>}
+                    {page !== undefined && canAdd && <Button type="button" variant="outline" aria-label="Otra compra" onClick={addRow}
+                        className="ml-auto h-10 shrink-0 gap-1 rounded-lg border-blue-400/40 bg-blue-400/10 text-blue-700 dark:text-blue-200">
+                        <Plus /><span className="hidden @[18rem]/buy:inline">Otra compra</span><span className="@[18rem]/buy:hidden">Otra</span>
+                    </Button>}
                     <Button type="button" variant="ghost" className="h-10 shrink-0 rounded-lg text-slate-600 hover:text-red-500 dark:text-slate-300 dark:hover:text-red-300"
                         aria-label={`Quitar compra ${index + 1}`} onClick={() => onChange(purchases.filter(item => item !== row))}>
-                        <Trash2 /><span className="hidden @[17rem]/buy:inline">Quitar</span>
+                        <Trash2 /><span className="hidden @[26rem]/buy:inline">Quitar</span>
                     </Button>
                 </header>
                 <div>
                     <Label htmlFor={prefix} className="sr-only">Repuesto comprado {purchases.length > 1 && index + 1}</Label>
                     <Input id={prefix} value={row.description} onChange={e => update({ description: e.target.value })} maxLength={200} placeholder="Nombre del repuesto" />
-                    {!row.description && moduleName && moduleName.length <= 200 && <Button type="button" variant="ghost"
-                        className="mt-1 h-auto min-h-10 max-w-full whitespace-normal rounded-lg px-2 text-base text-blue-700 dark:text-blue-300"
-                        onClick={() => update({ description: moduleName })}>
-                        <Plus /><span className="min-w-0 [overflow-wrap:anywhere]">{moduleName}</span>
-                    </Button>}
                 </div>
                 <fieldset className="min-w-0">
                     <legend className="mb-1.5 text-sm font-semibold">Proveedor</legend>
@@ -113,7 +130,7 @@ export function ExternalPurchaseEditor({ purchases, onChange, disabled, deviceMo
                             const selected = row.supplier === name;
                             return <button key={name} type="button" aria-pressed={selected}
                                 className={cn(
-                                    "relative flex min-h-13 min-w-0 items-center justify-center rounded-xl border px-1 py-2 text-base font-bold leading-tight transition-colors [overflow-wrap:anywhere] hover:border-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 @[28rem]/buy:text-lg",
+                                    "relative flex min-h-11 sm:min-h-13 min-w-0 items-center justify-center rounded-xl border px-1 py-2 text-base font-bold leading-tight transition-colors [overflow-wrap:anywhere] hover:border-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 @[28rem]/buy:text-lg",
                                     selected ? active : idle
                                 )}
                                 onClick={() => update({ supplier: name })}>
@@ -129,7 +146,7 @@ export function ExternalPurchaseEditor({ purchases, onChange, disabled, deviceMo
                     <Label htmlFor={prefix + "-other"}>Nombre del proveedor</Label>
                     <Input id={prefix + "-other"} value={row.otherSupplier} onChange={e => update({ otherSupplier: e.target.value })} maxLength={160} />
                 </div>}
-                <div className="grid grid-cols-1 items-end gap-3 @[18rem]/buy:grid-cols-[8.75rem_minmax(0,1fr)] @[28rem]/buy:grid-cols-[8.75rem_minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 items-end gap-1.5 sm:gap-3 @[16rem]/buy:grid-cols-[8.5rem_minmax(0,1fr)] @[28rem]/buy:grid-cols-[8.75rem_minmax(0,1fr)_minmax(0,1fr)]">
                     <div>
                         <Label htmlFor={prefix + "-qty"}>Cantidad</Label>
                         <div className="flex items-center rounded-xl border border-slate-500/40 bg-background dark:bg-slate-950">
@@ -143,13 +160,13 @@ export function ExternalPurchaseEditor({ purchases, onChange, disabled, deviceMo
                         </div>
                     </div>
                     <div>
-                        <Label htmlFor={prefix + "-cost"}>Costo unitario (ARS)</Label>
+                        <Label htmlFor={prefix + "-cost"}>Costo unitario<span className="sr-only"> (ARS)</span></Label>
                         <Input id={prefix + "-cost"} inputMode="decimal" value={row.unitCost} aria-invalid={!!row.unitCost && !externalPurchaseSchema.shape.unitCost.safeParse(row.unitCost).success}
                             onChange={e => update({ unitCost: e.target.value })} placeholder="0,00" />
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-1 @[18rem]/buy:col-span-2 @[28rem]/buy:col-span-1 @[28rem]/buy:block @[28rem]/buy:text-right">
+                    <div className="flex flex-wrap items-center justify-between gap-1 @[16rem]/buy:col-span-2 @[28rem]/buy:col-span-1 @[28rem]/buy:block @[28rem]/buy:text-right">
                         <span className="text-sm font-semibold">Total (ARS)</span>
-                        <output className="flex min-h-11 items-center text-xl font-bold tabular-nums text-emerald-700 [overflow-wrap:anywhere] dark:text-emerald-300 @[28rem]/buy:justify-end">{total ?? "—"}</output>
+                        <output className="flex min-h-7 sm:min-h-11 items-center text-xl font-bold tabular-nums text-emerald-700 [overflow-wrap:anywhere] dark:text-emerald-300 @[28rem]/buy:justify-end">{total ?? "—"}</output>
                     </div>
                 </div>
                 <details className="group border-t border-slate-500/30 pt-1">
@@ -167,8 +184,8 @@ export function ExternalPurchaseEditor({ purchases, onChange, disabled, deviceMo
                 </details>
             </section>;
         })}
-        {purchases.length < 20 && !purchases.some(row => !hasPurchaseData(row)) && <Button type="button" variant="outline"
+        {canAdd && (page === undefined || purchases.length === 0) && <Button type="button" variant="outline"
             className="h-auto min-h-11 w-full whitespace-normal rounded-xl border-blue-500/30 bg-blue-500/5 py-2 text-base font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"
-            onClick={() => onChange([...purchases, newPurchase()])}><Plus />{purchases.length ? "Otra compra" : "Agregar compra externa"}</Button>}
+            onClick={addRow}><Plus />{purchases.length ? "Otra compra" : "Agregar compra externa"}</Button>}
     </fieldset>;
 }

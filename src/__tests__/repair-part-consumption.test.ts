@@ -107,7 +107,7 @@ test("single part returns authenticate the assigned technician first", () => {
     assert.match(source, /createSinglePartReturnAction[\s\S]*?getCurrentUser\(\)[\s\S]*?currentUser\.role !== "TECHNICIAN"[\s\S]*?currentUser\.id !== technicianId/);
 });
 
-test("a successful spare-part scan closes only after releasing the camera", () => {
+test("a technician can scan until the limit and closing releases the camera first", () => {
     const selector = readFileSync(new URL("../components/repairs/spare-part-selector.tsx", import.meta.url), "utf8");
     const scanner = readFileSync(new URL("../components/ui/barcode-scanner.tsx", import.meta.url), "utf8");
     const scannerHook = readFileSync(new URL("../components/ui/use-barcode-scanner.ts", import.meta.url), "utf8");
@@ -115,9 +115,7 @@ test("a successful spare-part scan closes only after releasing the camera", () =
     const handlerEnd = selector.indexOf("return (", handlerStart);
     const scannedPartHandler = selector.slice(handlerStart, handlerEnd);
 
-    assert.doesNotMatch(scannedPartHandler, /shouldContinueRepairPartScanning/);
-    assert.doesNotMatch(scannedPartHandler, /Escaneá otro repuesto/);
-    assert.match(scannedPartHandler, /toast\.success[\s\S]*return true/);
+    assert.match(scannedPartHandler, /technicianLayout && selectedParts.length \+ 1 < maxParts \? "next" : "close"/);
     assert.doesNotMatch(scannedPartHandler, /setShowScanner\(false\)/);
     assert.match(scannerHook, /await stopScanner[\s\S]*onCloseRef\.current\(\)/);
     assert.doesNotMatch(scannerHook, /CameraAccess\.release\(/);

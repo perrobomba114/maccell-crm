@@ -8,7 +8,7 @@ import { searchSparePartsAction } from "@/lib/actions/repairs";
 import { cn } from "@/lib/utils";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { BarcodeScanner } from "@/components/ui/barcode-scanner";
 import { toast } from "sonner";
 import { Barcode } from "lucide-react";
@@ -93,12 +93,11 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
         onPartsChange(selectedParts.filter(p => p.id !== id));
     };
 
-    const handleScannedPart = (part: SparePartSearchResult) => {
+    const handleScannedPart = (part: SparePartSearchResult): "retry" | "next" | "close" => {
         const added = handleSelect(part);
-        if (!added) return false;
-
+        if (!added) return "retry";
         toast.success(`Agregado: ${part.name}`);
-        return true;
+        return technicianLayout && selectedParts.length + 1 < maxParts ? "next" : "close";
     };
 
     return (
@@ -125,7 +124,7 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
                             disabled={selectedParts.length >= maxParts}
                         >
                             {technicianLayout && <Search className="size-5 shrink-0 text-emerald-500" />}
-                            {selectedParts.length >= maxParts ? "Máximo alcanzado" : technicianLayout ? <span>Buscar<span className="hidden @[18rem]/stock:inline"> por nombre o código</span></span> : "Buscar repuesto..."}
+                            {selectedParts.length >= maxParts ? "Máximo alcanzado" : technicianLayout ? <span>Buscar<span className="hidden @[24rem]/stock:inline"> por nombre o código</span></span> : "Buscar repuesto..."}
                             {!technicianLayout && <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />}
                         </Button>
                     </PopoverTrigger>
@@ -177,12 +176,12 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
                     variant="outline"
                     size="icon"
                     onClick={() => setShowScanner(true)}
-                    className={cn("size-12 shrink-0", technicianLayout && "rounded-xl border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 @[25rem]/stock:w-auto @[25rem]/stock:px-4")}
+                    className={cn("size-12 shrink-0", technicianLayout && "rounded-xl border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 w-auto px-3")}
                     disabled={technicianLayout && selectedParts.length >= maxParts}
                     title="Escanear código de barras"
                 >
                     <Barcode className="size-5" />
-                    {technicianLayout && <span className="hidden text-base font-semibold @[25rem]/stock:inline">Escanear</span>}
+                    {technicianLayout && <span className="text-base font-semibold">Escanear</span>}
                 </Button>
             </div>
 
@@ -194,21 +193,20 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
                     ));
                 }}
             >
-                <DialogContent showCloseButton={false} className="sm:max-w-md p-0 overflow-hidden">
+                <DialogContent showCloseButton={false} className="sm:max-w-md p-0 max-h-[95dvh] overflow-y-auto">
                     <DialogTitle className="sr-only">Escanear repuesto</DialogTitle>
+                    <DialogDescription className="sr-only">Apuntá la cámara al código de barras del repuesto.</DialogDescription>
                     <BarcodeScanner
-                        onResult={async (code) => {
-                            setLoading(true);
-                            toast.loading(`Buscando: ${code}`, { id: "scan-search" });
-
+                        progress={technicianLayout ? { count: selectedParts.length, limit: maxParts, lastPart: selectedParts.at(-1)?.name } : undefined}
+                        onResult={async (code, signal) => {
                             try {
                                 const data = await searchSparePartsAction(code);
+                                if (signal.aborted) return "close";
                                 setResults(data);
-                                toast.dismiss("scan-search");
 
                                 if (data.length === 0) {
                                     toast.error(`No se encontró repuesto con código: ${code}`);
-                                    return false;
+                                    return "retry";
                                 } else if (data.length === 1) {
                                     return handleScannedPart(data[0]);
                                 } else {
@@ -218,14 +216,12 @@ export function SparePartSelector({ selectedParts, onPartsChange, maxParts = 3, 
                                     } else {
                                         setOpen(true);
                                         toast.info("Múltiples coincidencias, seleccione una.");
-                                        return true;
+                                        return "close";
                                     }
                                 }
                             } catch {
-                                toast.error("Error al buscar el repuesto");
-                                return false;
-                            } finally {
-                                setLoading(false);
+                                if (!signal.aborted) toast.error("Error al buscar el repuesto");
+                                return "retry";
                             }
                         }}
                         onClose={() => setShowScanner(false)}

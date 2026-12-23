@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-23",
-  "commit": "53c2d0f",
+  "commit": "9ac7551",
   "resumen": [
     [
       "lenguaje",
@@ -17,7 +17,7 @@
     ],
     [
       "lineas",
-      "91.239"
+      "91.304"
     ],
     [
       "endpoints",
@@ -465,7 +465,7 @@
         "src/app/layout.tsx"
       ],
       "color": "azul",
-      "lineas": 17630,
+      "lineas": 17689,
       "nArchivos": 125,
       "rutas": [
         "src/components/",
@@ -915,7 +915,7 @@
         "src/lib/actions/admin-invoice-persistence.ts"
       ],
       "color": "gris",
-      "lineas": 3236,
+      "lineas": 3242,
       "nArchivos": 40,
       "rutas": [
         "src/lib/"
@@ -1646,7 +1646,7 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11926,
+      "lineas": 11936,
       "nArchivos": 200,
       "rutas": [
         "src/__tests__/",

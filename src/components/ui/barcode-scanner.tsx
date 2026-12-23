@@ -2,27 +2,26 @@
 
 import { Button } from "@/components/ui/button";
 import { Flashlight, Loader2 } from "lucide-react";
-import { useBarcodeScanner } from "@/components/ui/use-barcode-scanner";
+import { useBarcodeScanner, type UseBarcodeScannerOptions } from "@/components/ui/use-barcode-scanner";
 
-interface BarcodeScannerProps {
-    onResult: (result: string) => boolean | void | Promise<boolean | void>;
-    onClose: () => void;
+interface BarcodeScannerProps extends UseBarcodeScannerOptions {
+    progress?: { count: number; limit: number; lastPart?: string };
 }
 
-export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
+export function BarcodeScanner({ onResult, onClose, progress }: BarcodeScannerProps) {
     const scanner = useBarcodeScanner({ onResult, onClose });
 
     return (
-        <div className="flex flex-col items-center gap-6 p-6 text-center bg-slate-950 border-2 border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative">
+        <div className="flex flex-col items-center gap-3 p-4 text-center bg-slate-950 border-2 border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative">
             <div className="absolute top-0 inset-x-0 h-1 bg-blue-600 animate-pulse z-20" />
 
             <div className="space-y-1.5 pt-2">
                 <h3 className="font-black text-xl text-white uppercase italic tracking-tighter">Escanear Repuesto</h3>
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em]">Código 128 del repuesto</p>
-                <p className="text-xs font-semibold text-blue-300/80">Se cerrará automáticamente al leer el repuesto.</p>
+                <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em]">Código 128 del repuesto</p>
+                {progress && <p className="text-sm text-blue-200">Escaneá uno tras otro o tocá Listo para terminar.</p>}
             </div>
 
-            <div className="relative w-full max-w-[380px] sm:max-w-md aspect-[4/3] rounded-2xl overflow-hidden border-2 border-slate-800 bg-black group transition-all hover:border-blue-500/50">
+            <div className="relative w-full max-w-[380px] sm:max-w-md aspect-[4/3] max-h-[40dvh] rounded-2xl overflow-hidden border-2 border-slate-800 bg-black group transition-all hover:border-blue-500/50">
                 <div id="reader" ref={scanner.readerRef} className="relative h-full w-full overflow-hidden" />
 
                 <div className="absolute inset-0 pointer-events-none z-10 flex flex-col items-center justify-center">
@@ -65,6 +64,15 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                 }
             `}</style>
 
+            {progress && !scanner.error && <div role="status" className="w-full text-sm text-slate-200">
+                <p className="font-bold text-emerald-300">{progress.count} de {progress.limit} repuestos</p>
+                {progress.lastPart && <p className="truncate">Último agregado · {progress.lastPart}</p>}
+            </div>}
+            {!scanner.isResolving && scanner.detectedCode && !scanner.isClosing && (
+                <Button type="button" variant="outline" onClick={scanner.retryCode} className="h-auto whitespace-normal py-2">
+                    Volver a leer el mismo código
+                </Button>
+            )}
             {scanner.error && (
                 <div className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl">
                     <p className="text-red-400 text-xs font-black uppercase tracking-widest leading-relaxed">{scanner.error}</p>
@@ -83,12 +91,13 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
             )}
 
             <Button
-                variant="outline"
+                type="button"
+                variant={progress ? "default" : "outline"}
                 onClick={() => void scanner.shutdownAndClose()}
                 disabled={scanner.isClosing}
-                className="w-full h-12 border-2 border-slate-800 hover:bg-slate-900 text-slate-400 font-black uppercase tracking-widest rounded-2xl text-[11px] transition-all"
+                className="w-full min-h-12 rounded-xl text-base font-bold"
             >
-                {scanner.isClosing ? "Cerrando cámara..." : "Cancelar"}
+                {scanner.isClosing ? "Cerrando cámara..." : progress ? "Listo" : "Cancelar"}
             </Button>
         </div>
     );

@@ -28,3 +28,15 @@ test("ignores short partial barcode detections", () => {
     assert.equal(stabilizer.push("1234"), null);
     assert.equal(stabilizer.push("1234"), "1234");
 });
+
+test("continuous scans ignore the last label until a different code stabilizes", () => {
+    const detector = createBarcodeDetectionStabilizer({ requiredMatches: 2 });
+    detector.reset("ABC1");
+    for (const code of ["abc1", " ABC1 ", "DEF2", "ABC1", "DEF2"]) {
+        assert.equal(detector.push(code), null);
+    }
+    assert.equal(detector.push("DEF2"), "DEF2");
+    detector.reset();
+    assert.equal(detector.push("DEF2"), null);
+    assert.equal(detector.push("DEF2"), "DEF2");
+});

@@ -35,7 +35,7 @@ import { FinishRepairIntakeCheck } from "./finish-repair-intake-check";
 import { FinishRepairEvidence } from "./finish-repair-evidence";
 import type { RepairAccessType } from "@/lib/repairs/intake";
 
-import { PartsForm } from "./add-part-dialog";
+import { AddPartDialog } from "./add-part-dialog";
 import { getFinishRepairParts } from "@/actions/repairs/finish-parts";
 
 import { canIdentifyModule, isModulePurchase, isScreenRepair } from "@/lib/repairs/module-supplier";
@@ -139,7 +139,6 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
     const [withoutParts, setWithoutParts] = useState(false);
     const [partsToReturn, setPartsToReturn] = useState<Set<string>>(new Set());
     const [aiReview, setAiReview] = useState<"original" | "applied">();
-    const formStart = useRef<HTMLDivElement>(null);
     const [showAiWarning, setShowAiWarning] = useState(false);
 
     const pendingPurchase = useRef<string | undefined>(undefined);
@@ -151,9 +150,6 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
     const [partsRevision, setPartsRevision] = useState(0);
     const [partsState, setPartsState] = useState<Awaited<ReturnType<typeof getFinishRepairParts>> | null>(null);
     const [partsError, setPartsError] = useState(false);
-    useEffect(() => {
-        if (showAddPart) formStart.current?.scrollIntoView({ block: "start" });
-    }, [showAddPart]);
     useEffect(() => {
         let active = true;
         setPartsState(null);
@@ -325,6 +321,17 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
 
     const activeStatus = finishStatuses.find(s => s.id.toString() === statusId);
 
+    // Reutilizar la ventana de repuestos sin apilar diálogos ni perder el borrador del cierre.
+    if (showAddPart) {
+        return <AddPartDialog isOpen repair={repair} currentUserId={currentUserId} initialModule={initialModule}
+            onClose={() => setShowAddPart(false)}
+            onSaved={requestId => {
+                pendingPurchase.current = requestId;
+                setPartsState(null);
+                setPartsRevision(value => value + 1);
+            }} />;
+    }
+
     return (
         <>
             <Dialog open onOpenChange={(open) => { if (!open && !preparingImages && !isLoading) onClose(); }}>
@@ -406,7 +413,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                         <button
                                             key={s.id}
                                             aria-pressed={isSelected}
-                                            disabled={showAddPart || isLoading}
+                                            disabled={isLoading}
                                             type="button"
                                             onClick={() => {
                                                 if (isSelected) return;
@@ -590,7 +597,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                 <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-3 [overflow-wrap:anywhere]">
                                     {partsState && (completed || (boughtModule && candidates.length > 0)) && (
                                         <div className="space-y-1 text-sm text-slate-200">
-                                            <fieldset disabled={isLoading || preparingImages || showAddPart || isEnhancing} className="min-w-0">
+                                            <fieldset disabled={isLoading || preparingImages || isEnhancing} className="min-w-0">
                                                 <legend className="mb-2 text-lg font-bold">{completed ? "¿Reemplazaste el módulo?" : "Compra del módulo"}</legend>
                                                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
                                                     {[
@@ -639,7 +646,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                         </p>
                                     )}
                                     {(Number(statusId) === REPAIR_STATUS.DIAGNOSED || Number(statusId) === REPAIR_STATUS.NO_REPAIR) && <label className="flex items-center gap-2 text-sm">
-                                        <Checkbox checked={boughtModule} onCheckedChange={value => { setBoughtModule(value === true); setModuleSource(""); }} disabled={isLoading || showAddPart} />
+                                        <Checkbox checked={boughtModule} onCheckedChange={value => { setBoughtModule(value === true); setModuleSource(""); }} disabled={isLoading} />
                                         Compré un módulo aunque el equipo sigue fallando
                                     </label>}
                                     {partsState ? <ul className="text-xs text-slate-300 space-y-1">
@@ -652,17 +659,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                         {assignedParts.length + partsState.externalPurchases.length === 0 && <li>Sin repuestos asignados.</li>}
                                     </ul> : <p className="text-xs text-amber-300">{partsError ? "No se pudieron cargar los repuestos." : "Verificando repuestos…"}</p>}
                                     {partsError && <Button type="button" variant="outline" onClick={() => setPartsRevision(value => value + 1)}>Reintentar</Button>}
-                                    {showAddPart ? (
-                                        <div ref={formStart} className="min-w-0 scroll-mt-3 rounded-xl bg-background px-1 pt-3 text-foreground sm:px-3">
-                                            <PartsForm repair={repair} currentUserId={currentUserId} initialModule={initialModule}
-                                                isLoading={isLoading} setIsLoading={setIsLoading} onClose={() => setShowAddPart(false)}
-                                                onSaved={requestId => {
-                                                    pendingPurchase.current = requestId;
-                                                    setPartsState(null);
-                                                    setPartsRevision(value => value + 1);
-                                                }} />
-                                        </div>
-                                    ) : <Button type="button" variant="outline" disabled={isLoading || isEnhancing || preparingImages} className="h-auto min-h-12 w-full whitespace-normal py-2 text-base" onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuestos</Button>}
+                                    <Button type="button" variant="outline" disabled={isLoading || isEnhancing || preparingImages} className="h-auto min-h-12 w-full whitespace-normal py-2 text-base" onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuestos</Button>
                                 </div>
 
                                 {/* Spare Parts Return Checklist (if parts are assigned) */}
@@ -719,7 +716,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                             <Button
                                 type="button"
                                 onClick={enhanceDiagnosis}
-                                disabled={isEnhancing || showAddPart || isLoading || !!suggestion || !diagnosis.trim()}
+                                disabled={isEnhancing || isLoading || !!suggestion || !diagnosis.trim()}
                                 className="sm:flex-1 h-11 border border-violet-500/40 bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 font-black uppercase tracking-wider rounded-xl text-xs transition-all disabled:opacity-40 flex items-center justify-center gap-2"
                             >
                                 {isEnhancing ? (
@@ -733,7 +730,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                             <Button
                                 type="button"
                                 onClick={() => submitRepair()}
-                                disabled={isLoading || preparingImages || isEnhancing || showAddPart || !!suggestion || !statusId || !partsState || missingParts || missingSource}
+                                disabled={isLoading || preparingImages || isEnhancing || !!suggestion || !statusId || !partsState || missingParts || missingSource}
                                 className={cn(
                                     "sm:flex-1 h-11 font-black uppercase tracking-wider rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-2",
                                     activeStatus

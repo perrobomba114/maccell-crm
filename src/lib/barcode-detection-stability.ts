@@ -5,7 +5,7 @@ export type BarcodeDetectionStabilizerOptions = {
 
 export type BarcodeDetectionStabilizer = {
     push: (rawCode: string | null | undefined) => string | null;
-    reset: () => void;
+    reset: (ignoreCode?: string) => void;
 };
 
 function normalizeBarcodeCandidate(rawCode: string | null | undefined): string {
@@ -19,6 +19,7 @@ export function createBarcodeDetectionStabilizer(
     const minLength = Math.max(1, options.minLength ?? 4);
     let lastCode = "";
     let matches = 0;
+    let ignored = "";
 
     return {
         push(rawCode) {
@@ -27,6 +28,10 @@ export function createBarcodeDetectionStabilizer(
                 return null;
             }
 
+            if (code === ignored) {
+                matches = 0;
+                return null;
+            }
             if (code === lastCode) {
                 matches += 1;
             } else {
@@ -36,7 +41,8 @@ export function createBarcodeDetectionStabilizer(
 
             return matches >= requiredMatches ? code : null;
         },
-        reset() {
+        reset(ignoreCode) {
+            ignored = normalizeBarcodeCandidate(ignoreCode);
             lastCode = "";
             matches = 0;
         },
