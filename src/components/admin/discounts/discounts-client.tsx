@@ -360,7 +360,7 @@ function DiscountRow({ item }: { item: PriceOverrideListItem }) {
             <TableCell className="py-4 text-center">
                 <Badge variant="outline" className={cn("font-bold", isDiscount ? "border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950/30" : "border-emerald-200 bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30")}>
                     {isDiscount ? <ArrowDown className="mr-1 h-3 w-3" /> : <ArrowUp className="mr-1 h-3 w-3" />}
-                    {percent}%
+                    <span>{percent}%</span>
                 </Badge>
                 <div className={cn("mt-1 text-xs font-medium tabular-nums", isDiscount ? "text-rose-600" : "text-emerald-600")}>
                     {isDiscount ? "-" : "+"}${Math.abs(diff).toLocaleString()}

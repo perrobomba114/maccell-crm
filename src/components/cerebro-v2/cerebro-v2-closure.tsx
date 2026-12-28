@@ -122,7 +122,7 @@ export function CerebroV2Closure({ repairId, onClose }: Props) {
                 <DialogFooter className="border-t border-zinc-700/80 bg-[#0b1218] px-6 py-4">
                     <Button type="button" variant="ghost" onClick={onClose} disabled={pending} className="text-zinc-300 hover:bg-zinc-800 hover:text-white">Cancelar</Button>
                     {canApproveClosure({ dirty, serverCanReview, expectedVersion: version }) ? <Button type="button" variant="outline" onClick={approveTraining} disabled={pending} className="border-amber-400/40 bg-amber-400/10 text-amber-100 hover:bg-amber-400/20"><ShieldCheck />Aprobar para entrenamiento</Button> : null}
-                    <Button type="button" onClick={save} disabled={!draft || pending || !dirty} className="bg-blue-600 hover:bg-blue-500">{pending ? <Loader2 className="animate-spin" /> : <ClipboardCheck />}{dirty ? "Guardar cierre" : "Cierre guardado"}</Button>
+                    <Button type="button" onClick={save} disabled={!draft || pending || !dirty} className="bg-blue-600 hover:bg-blue-500">{pending ? <Loader2 className="animate-spin" /> : <ClipboardCheck />}<span>{dirty ? "Guardar cierre" : "Cierre guardado"}</span></Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

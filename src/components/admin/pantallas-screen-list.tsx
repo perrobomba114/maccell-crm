@@ -78,7 +78,7 @@ export function PantallasScreenList({
 
               <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
                 {isOnline ? <Wifi className="h-3.5 w-3.5 text-emerald-600" /> : <WifiOff className="h-3.5 w-3.5" />}
-                {fmtDate(screen.lastseen)}
+                <span>{fmtDate(screen.lastseen)}</span>
               </div>
             </div>
           );

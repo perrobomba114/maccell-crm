@@ -143,7 +143,7 @@ export function ProductsPrinterDialogs({
                                     placeholder="0"
                                 />
                                 <span className="text-xs text-muted-foreground w-12 text-center">
-                                    {manualOffset > 0 ? "+" : ""}{manualOffset} px
+                                    {`${manualOffset > 0 ? "+" : ""}${manualOffset} px`}
                                 </span>
                             </div>
                             <p className="text-[10px] text-muted-foreground">

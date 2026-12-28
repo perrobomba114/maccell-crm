@@ -43,7 +43,7 @@ export function KPIStats({ totalSales, profitThisMonth, salesGrowth, phonesInSho
                             salesGrowth >= 0 ? "text-emerald-500" : "text-red-500"
                         )}>
                             {salesGrowth >= 0 ? <TrendingUp className="mr-1 h-3 w-3" /> : <TrendingDown className="mr-1 h-3 w-3" />}
-                            {Math.abs(salesGrowth)}%
+                            <span>{Math.abs(salesGrowth)}%</span>
                         </span>
                         <span className="text-muted-foreground ml-1">vs mes anterior</span>
                     </div>

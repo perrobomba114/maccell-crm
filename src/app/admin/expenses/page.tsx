@@ -228,7 +228,7 @@ export default async function AdminExpensesPage({
                         Listado de Gastos
                         </CardTitle>
                         <CardDescription>
-                            Movimientos ordenados del más reciente al más antiguo{selectedBranch ? ` en ${selectedBranch.name}` : ""}.
+                            {`Movimientos ordenados del más reciente al más antiguo${selectedBranch ? ` en ${selectedBranch.name}` : ""}.`}
                         </CardDescription>
                     </div>
                 </CardHeader>

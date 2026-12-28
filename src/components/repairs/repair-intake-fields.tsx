@@ -82,7 +82,7 @@ export function RepairIntakeFields({ value, error, onChange }: RepairIntakeField
                                         {option.value === "CODE" ? <KeyRound className="h-4 w-4" /> : null}
                                         {option.value === "PATTERN" ? <Fingerprint className="h-4 w-4" /> : null}
                                         {option.value === "NONE" ? <ShieldCheck className="h-4 w-4" /> : null}
-                                        {option.label}
+                                        <span>{option.label}</span>
                                     </span>
                                     <span className="mt-1 block text-xs leading-4 text-muted-foreground">
                                         {option.description}

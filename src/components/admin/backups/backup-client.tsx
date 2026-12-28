@@ -308,7 +308,7 @@ export function BackupClient({ initialBackups }: BackupClientProps) {
                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
                         <Button variant="destructive" onClick={handleRestore} disabled={restoreConfirmation !== "RECUPERAR" || isBusy}>
                             {activeAction === "restore" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Confirmar restauración
+                            <span>Confirmar restauración</span>
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

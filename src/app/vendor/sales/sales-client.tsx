@@ -83,7 +83,7 @@ export default function SalesClient({ branchData }: { branchData: BranchSummary 
                                 {isReprintingShift
                                     ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                     : <Printer className="mr-2 h-4 w-4" />}
-                                {isReprintingShift ? "Preparando cierre..." : "Reimprimir cierre"}
+                                <span>{isReprintingShift ? "Preparando cierre..." : "Reimprimir cierre"}</span>
                             </Button>
                             <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-blue-500/20 bg-blue-500/10 px-5 py-2.5 shadow-sm sm:justify-start">
                                 <span className="text-xs font-bold uppercase tracking-wider text-blue-600/70 dark:text-blue-400/70">Total filtrado:</span>

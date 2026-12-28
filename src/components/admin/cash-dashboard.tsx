@@ -306,8 +306,7 @@ function KpiCard({ title, value, icon: Icon, trend, subValue, loading, className
                             <div className="flex items-center text-xs text-white/70 mt-1">
                                 {trend !== undefined && (
                                     <span className={cn("flex items-center font-medium", trend > 0 ? "text-emerald-200" : trend < 0 ? "text-red-200" : "text-white/70")}>
-                                        {trend > 0 && "+"}
-                                        {trend.toFixed(1)}%
+                                        {`${trend > 0 ? "+" : ""}${trend.toFixed(1)}%`}
                                         <span className="ml-1 text-white/50 font-normal">vs mes anterior</span>
                                     </span>
                                 )}

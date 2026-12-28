@@ -46,7 +46,7 @@ export function KPIGrid({ stats }: KPIGridProps) {
                     <div className="mt-4 flex items-center gap-2">
                         <div className={`flex items-center px-2 py-1 rounded-full text-xs font-bold ${revenueGrowth >= 0 ? "bg-white/20 text-white" : "bg-red-500/20 text-white"}`}>
                             {revenueGrowth >= 0 ? <TrendingUp className="h-3 w-3 mr-1" /> : <TrendingDown className="h-3 w-3 mr-1" />}
-                            {Math.abs(revenueGrowth).toFixed(1)}%
+                            <span>{Math.abs(revenueGrowth).toFixed(1)}%</span>
                         </div>
                         <span className="text-emerald-100 text-xs">vs mes anterior</span>
                     </div>

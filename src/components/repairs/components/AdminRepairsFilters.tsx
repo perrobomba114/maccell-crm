@@ -128,7 +128,7 @@ export function AdminRepairsFilters({
                             )}
                         >
                             {showOnlyWarranty ? <ShieldCheck className="h-4 w-4" /> : <ShieldAlert className="h-4 w-4" />}
-                            Solo Garantías
+                            <span>Solo Garantías</span>
                         </Button>
 
                         <Button

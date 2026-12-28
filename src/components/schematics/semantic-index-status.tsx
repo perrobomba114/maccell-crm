@@ -11,10 +11,10 @@ export function SemanticIndexStatusView({ status, showConfiguration }: { status:
     <p><strong>Cerebro RAG: {labels[status.status]}</strong></p>
     {status.indexablePages !== null && <p>
       {status.pagesWithVectors === null ? `${status.indexablePages} páginas indexables` : `${status.pagesWithVectors}/${status.indexablePages} páginas con vectores`}
-      {status.currentChunks !== null && ` · ${status.currentChunks} fragmentos actuales`}
-      {status.workerFailedPages !== null && status.workerFailedPages > 0 && ` · ${status.workerFailedPages} páginas con error en RAG`}
+      <span>{status.currentChunks !== null && ` · ${status.currentChunks} fragmentos actuales`}</span>
+      <span>{status.workerFailedPages !== null && status.workerFailedPages > 0 && ` · ${status.workerFailedPages} páginas con error en RAG`}</span>
     </p>}
-    {status.matchedDocuments !== null && <p>{status.matchedDocuments}/{status.totalPdfDocuments} PDF vinculados por ruta y SHA · {status.readyDocuments} listos{status.failedDocuments ? ` · ${status.failedDocuments} documentos con error` : ''}.</p>}
+    {status.matchedDocuments !== null && <p>{status.matchedDocuments}/{status.totalPdfDocuments} PDF vinculados por ruta y SHA · {status.readyDocuments} listos{status.failedDocuments ? ` · ${status.failedDocuments} documentos con error.` : '.'}</p>}
     {status.activeModel && <p>Modelo activo: {status.activeModel} · {status.dimensions} dimensiones.</p>}
     {status.status === 'not_configured'  && <p style={{ overflowWrap: 'anywhere' }}>
       {showConfiguration ? `Configuración pendiente: ${status.missingKeys.join(', ')}.` : 'Un administrador debe completar la configuración.'}

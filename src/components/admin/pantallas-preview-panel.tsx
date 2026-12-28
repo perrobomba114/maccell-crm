@@ -114,7 +114,7 @@ export function PantallasPreviewPanel({
                   ) : (
                     <Play className="mr-2 h-3.5 w-3.5" />
                   )}
-                  {(isVideo ? !videoRef.current?.paused : previewAutoPlay) ? "Pausa" : "Play"}
+                  <span>{(isVideo ? !videoRef.current?.paused : previewAutoPlay) ? "Pausa" : "Play"}</span>
                 </Button>
                 <Button
                   size="sm"
@@ -152,7 +152,7 @@ export function PantallasPreviewPanel({
             onClick={() => onAutoplayChange(!previewAutoPlay)}
           >
             {previewAutoPlay ? <Pause className="mr-2 h-3.5 w-3.5" /> : <Play className="mr-2 h-3.5 w-3.5" />}
-            {previewAutoPlay ? "Pausa" : "Play"}
+            <span>{previewAutoPlay ? "Pausa" : "Play"}</span>
           </Button>
           <Button
             size="sm"

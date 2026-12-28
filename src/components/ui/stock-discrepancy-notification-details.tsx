@@ -29,7 +29,7 @@ export function StockDiscrepancyNotificationDetails({ actionData }: StockDiscrep
                 <span className={cn("min-w-0 font-mono font-black [overflow-wrap:anywhere]", display.adjustment > 0 ? "text-green-600" : "text-red-600")}>
                     {display.proposedQuantity}
                     <span className="ml-1 text-[10px] opacity-70">
-                        ({display.adjustment > 0 ? "+" : ""}{display.adjustment})
+                        {`(${display.adjustment > 0 ? "+" : ""}${display.adjustment})`}
                     </span>
                 </span>
             </div>

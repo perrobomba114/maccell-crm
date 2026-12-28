@@ -409,7 +409,7 @@ export function EditRepairForm({ repair, statuses, technicians, userId, redirect
                     disabled={isSubmitting}
                 >
                     {isSubmitting ? <Loader2 className="animate-spin mr-2" /> : <Save className="mr-2 h-5 w-5" />}
-                    GUARDAR CAMBIOS
+                    <span>GUARDAR CAMBIOS</span>
                 </Button>
             </div>
         </form>

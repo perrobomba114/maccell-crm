@@ -42,7 +42,7 @@ export function RepairIntakeSummary({
                 <div className={cn("rounded-lg border border-slate-800 bg-slate-900 p-3", fillHeight && "flex h-full flex-col justify-center")}>
                     <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         {normalizedType === "CODE" ? <KeyRound className="h-3.5 w-3.5" /> : <Fingerprint className="h-3.5 w-3.5" />}
-                        Acceso
+                        <span>Acceso</span>
                     </p>
                     <p className="mt-1 text-sm font-bold text-white">{summary.accessLabel}</p>
                     {normalizedType === "CODE" && accessCredential ? (

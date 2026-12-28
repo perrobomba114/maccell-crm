@@ -188,8 +188,7 @@ export default function AdminSalesClient() {
                                 Historial de Ventas
                             </h3>
                             <p className="text-xs text-slate-400 font-medium">
-                                Movimientos del más reciente al más antiguo
-                                {selectedBranch !== "ALL" ? ` en ${selectedBranchName}` : ""}.
+                                {`Movimientos del más reciente al más antiguo${selectedBranch !== "ALL" ? ` en ${selectedBranchName}` : ""}.`}
                             </p>
                         </div>
                     </div>

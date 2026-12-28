@@ -137,7 +137,7 @@ export function ExternalPurchaseEditor({ purchases, onChange, disabled, deviceMo
                                 {selected && <span className="absolute -top-1.5 right-0 grid size-5 place-items-center rounded-full border border-current bg-slate-950 text-white">
                                     <Check className="size-3" strokeWidth={3} />
                                 </span>}
-                                {name === "OTROS" ? "Otro" : name}
+                                <span>{name === "OTROS" ? "Otro" : name}</span>
                             </button>;
                         })}
                     </div>

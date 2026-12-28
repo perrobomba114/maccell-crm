@@ -127,7 +127,7 @@ export function CreateInvoiceModal({ branches }: { branches: InvoiceBranchOption
                             <Button variant="outline" onClick={() => form.setStep("FORM")} disabled={form.isLoading}><ArrowLeft className="h-4 w-4" /> Corregir</Button>
                             <Button onClick={form.handleSubmit} disabled={form.isLoading} className="bg-rose-600 font-black text-white hover:bg-rose-500">
                                 {form.isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CircleCheck className="h-4 w-4" />}
-                                {form.isLoading ? "Emitiendo en ARCA…" : "Confirmar y emitir en ARCA"}
+                                <span>{form.isLoading ? "Emitiendo en ARCA…" : "Confirmar y emitir en ARCA"}</span>
                             </Button>
                         </>
                     ) : (

@@ -169,7 +169,7 @@ export function RepairHistoryRow({ repair, isPending, loadingId, onPrint, onView
                             aria-label={`Reactivar reparación ${repair.ticketNumber} para técnico`}
                         >
                             {isReactivating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
-                            Reactivar para técnico
+                            <span>Reactivar para técnico</span>
                         </Button>
                     )}
                 </div>

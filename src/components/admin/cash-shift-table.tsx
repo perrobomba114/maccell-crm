@@ -197,7 +197,7 @@ export function CashShiftTable({ shifts }: CashShiftTableProps) {
                                 <TableCell colSpan={8} className="text-center h-32 text-muted-foreground">
                                     <div className="flex flex-col items-center justify-center gap-2">
                                         <Wallet className="h-8 w-8 opacity-20" />
-                                        <p>No se encontraron cierres de caja {date ? "para esta fecha" : ""}.</p>
+                                        <p>{date ? "No se encontraron cierres de caja para esta fecha." : "No se encontraron cierres de caja."}</p>
                                     </div>
                                 </TableCell>
                             </TableRow>

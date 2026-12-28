@@ -49,7 +49,7 @@ export function EditPaymentDialog({ sale, newPaymentMethod, setNewPaymentMethod,
                     <Button variant="outline" onClick={onClose}>Cancelar</Button>
                     <Button onClick={onUpdate} disabled={isUpdating} className="bg-blue-600 hover:bg-blue-700">
                         {isUpdating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                        {isUpdating ? "Enviando..." : "Confirmar Solicitud"}
+                        <span>{isUpdating ? "Enviando..." : "Confirmar Solicitud"}</span>
                     </Button>
                 </DialogFooter>
             </DialogContent>

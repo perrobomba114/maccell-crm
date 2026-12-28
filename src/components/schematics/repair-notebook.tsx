@@ -118,7 +118,7 @@ export function RepairNotebook({ repairId, asset, component, pad, pdfAssetId, pa
       </div>
       <textarea aria-label="Nota técnica" className="min-h-20 resize-y rounded-md border bg-background p-2 text-xs" maxLength={2000} placeholder={kind === "note" ? "Nota técnica…" : "Condición de la medición (opcional)…"} value={note} onChange={(event) => setNote(event.target.value)} />
       {evidence === "documented" && (!pdfAssetId || !page) ? <p className="text-xs font-medium text-amber-600">Abrí el PDF en la página fuente antes de guardar un valor documentado.</p> : null}
-      <Button size="sm" disabled={saving || !asset || (evidence === "documented" && (!pdfAssetId || !page))} onClick={() => void save()}>{saving ? <Loader2 className="animate-spin" /> : <Plus />} Guardar registro</Button>
+      <Button size="sm" disabled={saving || !asset || (evidence === "documented" && (!pdfAssetId || !page))} onClick={() => void save()}>{saving ? <Loader2 className="animate-spin" /> : <Plus />} <span>Guardar registro</span></Button>
       <RepairConsultationList repairId={repairId} consultations={consultations} />
       <div className="max-h-80 overflow-y-auto pr-1"><RepairNotebookEntryList entries={entries} /></div>
     </>}

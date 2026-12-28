@@ -237,7 +237,7 @@ export default function AdminReturnsClient({ returns: initialReturns, adminId }:
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             {actionType === "ACCEPTED" ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <XCircle className="h-5 w-5 text-rose-600" />}
-                            {actionType === "ACCEPTED" ? "Aceptar devolución" : "Rechazar devolución"}
+                            <span>{actionType === "ACCEPTED" ? "Aceptar devolución" : "Rechazar devolución"}</span>
                         </DialogTitle>
                         <DialogDescription>
                             Ticket <span className="font-mono font-bold text-foreground">#{selectedRequest?.repair.ticketNumber}</span> solicitado por {selectedRequest?.technician.name}.
@@ -263,7 +263,7 @@ export default function AdminReturnsClient({ returns: initialReturns, adminId }:
                             className={actionType === "ACCEPTED" ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-rose-600 text-white hover:bg-rose-700"}
                         >
                             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            {actionType === "ACCEPTED" ? "Aceptar solicitud" : "Rechazar solicitud"}
+                            <span>{actionType === "ACCEPTED" ? "Aceptar solicitud" : "Rechazar solicitud"}</span>
                         </Button>
                     </DialogFooter>
                 </DialogContent>

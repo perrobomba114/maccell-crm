@@ -94,7 +94,7 @@ export function EditExpenseDialog({ isOpen, onClose, expense }: EditExpenseDialo
                         </Button>
                         <Button type="submit" disabled={isLoading}>
                             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Guardar
+                            <span>Guardar</span>
                         </Button>
                     </DialogFooter>
                 </form>

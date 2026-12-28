@@ -57,7 +57,7 @@ export function InvoiceAfipControlPanel({ date, localSummaries, initialControl }
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={refresh} disabled={!date || isPending} className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200">
                     {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                    {isPending ? "Leyendo período completo…" : "Actualizar ARCA"}
+                    <span>{isPending ? "Leyendo período completo…" : "Actualizar ARCA"}</span>
                 </Button>
             </div>
 
