@@ -1,7 +1,7 @@
 {
   "proyecto": "MACCELL CRM",
   "generado": "2026-12-28",
-  "commit": "0b0188c",
+  "commit": "653801c",
   "resumen": [
     [
       "lenguaje",
@@ -13,15 +13,15 @@
     ],
     [
       "modulos",
-      "904"
+      "906"
     ],
     [
       "lineas",
-      "91.358"
+      "91.473"
     ],
     [
       "endpoints",
-      "68"
+      "70"
     ],
     [
       "variables de entorno",
@@ -465,7 +465,7 @@
         "src/app/layout.tsx"
       ],
       "color": "azul",
-      "lineas": 17719,
+      "lineas": 17714,
       "nArchivos": 126,
       "rutas": [
         "src/components/",
@@ -488,12 +488,13 @@
       "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
       "detalle": [],
       "archivos": [
+        "src/app/api/technician/finish/route.ts",
         "src/app/api/integrations/openbot/repair-events/route.ts",
         "src/app/api/webhooks/nave/[environment]/route.ts"
       ],
       "color": "gris",
-      "lineas": 66,
-      "nArchivos": 2,
+      "lineas": 151,
+      "nArchivos": 3,
       "rutas": [
         "src/app/api/"
       ],
@@ -678,8 +679,8 @@
         "src/lib/repairs/status-sets.ts"
       ],
       "color": "verde",
-      "lineas": 3761,
-      "nArchivos": 44,
+      "lineas": 3801,
+      "nArchivos": 45,
       "rutas": [
         "src/actions/repairs/",
         "src/actions/repair-*.ts",
@@ -1293,7 +1294,7 @@
         "src/lib/actions/upload.ts"
       ],
       "color": "azul",
-      "lineas": 338,
+      "lineas": 333,
       "nArchivos": 4,
       "rutas": [
         "src/lib/repair-image-storage.ts",
@@ -1646,8 +1647,8 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 11984,
-      "nArchivos": 200,
+      "lineas": 12022,
+      "nArchivos": 201,
       "rutas": [
         "src/__tests__/",
         "scripts/tests/",
@@ -2656,10 +2657,12 @@
       "POST /api/schematics/index",
       "POST /api/schematics/repairs/[repairId]/consultations",
       "POST /api/schematics/repairs/[repairId]/entries",
+      "POST /api/technician/finish",
       "POST /api/webhooks/nave/[environment]",
       "POST /embed (worker Python)",
       "POST /internal/embed (worker Python)",
-      "PUT /api/admin/spare-parts/[id]"
+      "PUT /api/admin/spare-parts/[id]",
+      "PUT /api/technician/finish"
     ],
     "modelos": [
       "AfipReconciliation",
