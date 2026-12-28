@@ -75,7 +75,7 @@ export function TransferRepairDialog({ repair, currentUserId, isOpen, onClose }:
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && !isLoading && onClose()}>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent translate="no" className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Share2 className="h-5 w-5 text-blue-500" />

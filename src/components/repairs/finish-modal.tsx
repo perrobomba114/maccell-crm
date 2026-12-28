@@ -335,7 +335,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
     return (
         <>
             <Dialog open onOpenChange={(open) => { if (!open && !preparingImages && !isLoading) onClose(); }}>
-                <DialogContent className="grid-cols-1 max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-0 border border-slate-800/90 bg-slate-950 shadow-2xl rounded-2xl sm:max-w-[min(1080px,calc(100vw-2rem))] custom-scrollbar">
+                <DialogContent translate="no" className="grid-cols-1 max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-0 border border-slate-800/90 bg-slate-950 shadow-2xl rounded-2xl sm:max-w-[min(1080px,calc(100vw-2rem))] custom-scrollbar">
 
                     {/* Header: Dark Glassmorphic with dynamic status glow */}
                     <DialogHeader className={cn(
@@ -637,7 +637,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                                 disabled={!partsState || hasParts || isLoading || preparingImages}
                                                 onCheckedChange={value => setWithoutParts(value === false)}
                                             />
-                                            Requiere repuestos
+                                            <span>Requiere repuestos</span>
                                         </label>
                                     ) : <p className="text-sm font-bold text-slate-200">Repuestos</p>}
                                     {partsState && missingParts && (
@@ -647,7 +647,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                     )}
                                     {(Number(statusId) === REPAIR_STATUS.DIAGNOSED || Number(statusId) === REPAIR_STATUS.NO_REPAIR) && <label className="flex items-center gap-2 text-sm">
                                         <Checkbox checked={boughtModule} onCheckedChange={value => { setBoughtModule(value === true); setModuleSource(""); }} disabled={isLoading} />
-                                        Compré un módulo aunque el equipo sigue fallando
+                                        <span>Compré un módulo aunque el equipo sigue fallando</span>
                                     </label>}
                                     {partsState ? <ul className="text-xs text-slate-300 space-y-1">
                                         {assignedParts.map(part => <li key={part.id}>Local: {part.sparePart?.name}</li>)}
@@ -751,7 +751,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                     </DialogFooter>
 
                     <Dialog open={showAiWarning} onOpenChange={setShowAiWarning}>
-                        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto sm:max-w-sm bg-slate-900 border-2 border-violet-500/50 rounded-2xl p-4 sm:p-6 flex flex-col items-center text-center">
+                        <DialogContent translate="no" showCloseButton={false} className="max-h-[90dvh] overflow-y-auto sm:max-w-sm bg-slate-900 border-2 border-violet-500/50 rounded-2xl p-4 sm:p-6 flex flex-col items-center text-center">
                             <div className="p-3.5 rounded-full bg-violet-500/10 border border-violet-500/30">
                                 <Sparkles size={28} className="text-violet-400" />
                             </div>

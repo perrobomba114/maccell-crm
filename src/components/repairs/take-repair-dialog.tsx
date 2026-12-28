@@ -87,7 +87,7 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && !isLoading && onClose()}>
-            <DialogContent showCloseButton={!isLoading} className="sm:max-w-[600px] max-h-[92dvh] p-0 flex flex-col overflow-hidden">
+            <DialogContent translate="no" showCloseButton={!isLoading} className="sm:max-w-[600px] max-h-[92dvh] p-0 flex flex-col overflow-hidden">
                 <div className="p-6 border-b bg-background shrink-0">
                     <DialogHeader className="text-left">
                         <DialogTitle className="flex items-center gap-2">
@@ -232,7 +232,7 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
                             className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white font-bold h-12 sm:h-10"
                         >
                             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            CONFIRMAR RETIRO
+                            <span>CONFIRMAR RETIRO</span>
                         </Button>
                     </DialogFooter>
                 </div>

@@ -48,7 +48,7 @@ export function AddImagesDialog({ isOpen, onClose, repair }: AddImagesDialogProp
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent translate="no" className="sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <ImagePlus className="h-5 w-5 text-primary" />
@@ -126,7 +126,7 @@ export function AddImagesDialog({ isOpen, onClose, repair }: AddImagesDialogProp
                         </Button>
                         <Button type="submit" disabled={isLoading}>
                             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Subir Imágenes
+                            <span>Subir Imágenes</span>
                         </Button>
                     </DialogFooter>
                 </form>

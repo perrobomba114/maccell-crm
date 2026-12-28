@@ -82,7 +82,7 @@ function PartsForm({ repair, currentUserId, onClose, onSaved, initialModule, isL
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading} className="px-1 sm:px-6">Cancelar</Button>
             <Button type="button" onClick={handleConfirm} disabled={isLoading || !count} className="px-1 font-bold sm:px-8">
                 {isLoading && <Loader2 className="animate-spin" />}
-                Guardar repuestos{count > 0 && ` (${count})`}
+                <span>{count > 0 ? `Guardar repuestos (${count})` : "Guardar repuestos"}</span>
             </Button>
         </div>
     </div>;
@@ -92,7 +92,7 @@ export function AddPartDialog({ repair, currentUserId, isOpen, onClose, initialM
     const [isLoading, setIsLoading] = useState(false);
     return (
         <Dialog open={isOpen} onOpenChange={open => !open && !isLoading && onClose()}>
-            <DialogContent showCloseButton={!isLoading} className="grid-cols-1 gap-2 p-2 pb-0 max-sm:max-w-[calc(100%-0.75rem)] sm:gap-3 sm:max-w-[min(1080px,calc(100vw-2rem))] sm:px-5 sm:pt-4 max-h-[96dvh] bg-slate-950 text-slate-100 overflow-y-auto">
+            <DialogContent translate="no" showCloseButton={!isLoading} className="grid-cols-1 gap-2 p-2 pb-0 max-sm:max-w-[calc(100%-0.75rem)] sm:gap-3 sm:max-w-[min(1080px,calc(100vw-2rem))] sm:px-5 sm:pt-4 max-h-[96dvh] bg-slate-950 text-slate-100 overflow-y-auto">
                 <DialogHeader className="gap-0 pr-10 text-left sm:gap-1">
                     <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
                         <Box className="size-5 shrink-0 text-primary" />
