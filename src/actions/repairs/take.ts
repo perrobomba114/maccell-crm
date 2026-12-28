@@ -9,6 +9,7 @@ import { es } from "date-fns/locale";
 import { createNotificationAction } from "@/lib/actions/notifications";
 import { getCurrentUser } from "@/actions/auth-actions";
 import { REPAIR_STATUS } from "@/lib/repairs/status";
+import { recordTrialModule } from "@/lib/repairs/module-supplier-check";
 import { consumeRepairParts } from "@/lib/repairs/consume-repair-parts";
 
 import { recordExternalPurchases } from "@/lib/repairs/record-external-purchases";
@@ -19,7 +20,7 @@ export async function takeRepairAction(
     userId: string,
     parts: { id: string, name: string }[],
     extendMinutes?: number,
-    externalPurchases: ExternalPurchaseInput[] = [],
+    externalPurchases: ExternalPurchaseInput[] = [], trialModule = false,
 ) {
     if (!repairId || !userId) return { success: false, error: "Datos incompletos" };
 
@@ -95,6 +96,7 @@ export async function takeRepairAction(
             });
 
             await recordExternalPurchases(tx, repairId, actorUserId, parsed.data);
+            if (trialModule === true) await recordTrialModule(tx, repairId, actorUserId);
 
             let obsContent = `Reparación retirada por técnico. Pendiente de asignación.`;
             if (extendMinutes && newPromisedAt) {

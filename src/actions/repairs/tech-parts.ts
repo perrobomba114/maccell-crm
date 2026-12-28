@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/actions/auth-actions";
 import { recordExternalPurchases } from "@/lib/repairs/record-external-purchases";
 import { externalPurchasesSchema, EXTERNAL_PURCHASE_EDITABLE_STATUSES, type ExternalPurchaseInput } from "@/lib/repairs/external-purchases";
+import { recordTrialModule } from "@/lib/repairs/module-supplier-check";
 import { consumeRepairParts } from "@/lib/repairs/consume-repair-parts";
 
 export async function createSinglePartReturnAction(repairPartId: string, technicianId: string) {
@@ -105,9 +106,9 @@ export async function createSinglePartReturnAction(repairPartId: string, technic
     }
 }
 
-export async function addPartToRepairAction(repairId: string, technicianId: string, parts: { id: string, name: string }[], externalPurchases: ExternalPurchaseInput[] = []) {
+export async function addPartToRepairAction(repairId: string, technicianId: string, parts: { id: string, name: string }[], externalPurchases: ExternalPurchaseInput[] = [], trialModule = false) {
     try {
-        if ((!parts || parts.length === 0) && externalPurchases.length === 0) {
+        if ((!parts || parts.length === 0) && externalPurchases.length === 0 && trialModule !== true) {
             return { success: false, error: "No se seleccionaron repuestos." };
         }
 
@@ -137,6 +138,7 @@ export async function addPartToRepairAction(repairId: string, technicianId: stri
             });
             if (locked.count !== 1) throw new Error("La reparación ya está cerrada o cambió de técnico.");
             await recordExternalPurchases(tx, repairId, currentUser.id, parsed.data);
+            if (trialModule === true) await recordTrialModule(tx, repairId, currentUser.id);
             await consumeRepairParts(tx, {
                 repairId,
                 ticketNumber: repair.ticketNumber,

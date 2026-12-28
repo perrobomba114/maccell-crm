@@ -41,3 +41,17 @@ export async function checkModuleSupplier(tx: Prisma.TransactionClient, repair: 
     if (inserted.count) await tx.$queryRaw`SELECT pg_notify('maccell_openbot_repairs', ${id})::text`;
     return message;
 }
+
+export function trialModuleId(repairId: string) {
+    return "trial_module_" + repairId;
+}
+
+export async function recordTrialModule(tx: Prisma.TransactionClient, repairId: string, userId: string) {
+    await tx.repairObservation.createMany({
+        skipDuplicates: true,
+        data: [{
+            id: trialModuleId(repairId), repairId, userId,
+            content: "Módulo de prueba registrado para uso temporal, sin compra ni consumo de stock.",
+        }],
+    });
+}

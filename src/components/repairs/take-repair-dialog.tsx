@@ -2,6 +2,7 @@
 
 import { PreviousDiagnosis } from "./previous-diagnosis";
 
+import { TrialModuleOption } from "./trial-module-option";
 import { useState } from "react";
 import { ExternalPurchaseEditor, readPurchases, type PurchaseDraft } from "./external-purchase-editor";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -49,6 +50,7 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
     const isOverdue = promisedDate ? promisedDate < new Date() : false;
     const [isLoading, setIsLoading] = useState(false);
     const [externalPurchases, setExternalPurchases] = useState<PurchaseDraft[]>([]);
+    const [trialModule, setTrialModule] = useState(false);
     const [selectedParts, setSelectedParts] = useState<SparePartItem[]>([]);
     const [extendTime, setExtendTime] = useState(isOverdue);
     const [viewerOpen, setViewerOpen] = useState(false);
@@ -68,7 +70,7 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
                 currentUserId,
                 selectedParts,
                 (isOverdue && extendTime) ? 60 : undefined,
-                purchases
+                purchases, trialModule
             );
 
             if (result.success) {
@@ -214,6 +216,7 @@ export function TakeRepairDialog({ repair, isOpen, onClose, currentUserId }: Tak
                     )}
 
                     <div className="space-y-5 border-t pt-4">
+                        <TrialModuleOption checked={trialModule} disabled={isLoading} onChange={setTrialModule} />
                         <fieldset className="min-w-0" disabled={isLoading}>
                             <SparePartSelector selectedParts={selectedParts} onPartsChange={setSelectedParts} hidePrice technicianLayout />
                         </fieldset>

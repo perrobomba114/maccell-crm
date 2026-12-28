@@ -5,7 +5,10 @@ import { build } from "esbuild";
 
 const require = createRequire(import.meta.url);
 const bundled = build({
-    entryPoints: [new URL("../actions/repairs/finish.ts", import.meta.url).pathname],
+    stdin: {
+        contents: ["finish", "tech-parts", "finish-parts"].map(name => `export * from "./${name}";`).join("\n"),
+        resolveDir: new URL("../actions/repairs/", import.meta.url).pathname,
+    },
     bundle: true, write: false, platform: "node", format: "cjs", packages: "external",
     plugins: [{ name: "finish-boundaries", setup(builder) {
         const stubs: Record<string, string> = {
@@ -27,8 +30,12 @@ async function harness(options: { previousDiagnosis?: string; statusId?: number;
     const observations: { content: string; userId: string }[] = [];
     const updates: { isWarranty?: boolean; diagnosis?: string }[] = [];
     const lockConditions: unknown[] = [];
+    const trials = new Map<string, { id: string; content: string; userId: string }>();
     const db = {
         repair: {
+            findFirst: async ({ select }: { select: { observations: { where: { id: string } } } }) => ({
+                parts: [], externalPurchases: [], observations: [...trials.values()].filter(row => row.id === select.observations.where.id),
+            }),
             findUnique: async () => ({
                 diagnosis: options.previousDiagnosis ?? null,
                 statusHistory: options.previousDiagnosis ? [{ userId: "original-tech" }] : [],
@@ -47,13 +54,24 @@ async function harness(options: { previousDiagnosis?: string; statusId?: number;
         repairExternalPurchase: {
             findMany: async () => options.external ? [{ id: "purchase", description: options.description ?? "XT2521", supplier: "VG" }] : [],
             count: async () => options.external ?? 0 },
-        repairObservation: { create: async ({ data }: { data: { content: string; userId: string } }) => { observations.push(data); writes.push("decision"); } },
+        repairObservation: {
+            createMany: async ({ data, skipDuplicates }: { data: { id: string; content: string; userId: string }[]; skipDuplicates: boolean }) => {
+                for (const row of data) {
+                    if (skipDuplicates && trials.has(row.id)) continue;
+                    trials.set(row.id, row);
+                    observations.push(row);
+                }
+            },
+            create: async ({ data }: { data: { content: string; userId: string } }) => { observations.push(data); writes.push("decision"); } },
         notification: { create: async ({ data }: { data: typeof notifications[number] }) => { notifications.push(data); } },
         user: { findUnique: async () => ({ name: "Técnico" }), findMany: async () => [] },
         repairStatus: { findUnique: async () => ({ name: "Reparado" }) },
         $transaction: async (run: (tx: unknown) => Promise<void>) => run(db),
     };
-    const testModule = { exports: {} as { finishRepairAction: (data: FormData) => Promise<{ success: boolean; error?: string }> } };
+    const testModule = { exports: {} as {
+        addPartToRepairAction: typeof import("../actions/repairs/tech-parts").addPartToRepairAction;
+        getFinishRepairParts: typeof import("../actions/repairs/finish-parts").getFinishRepairParts;
+        finishRepairAction: (data: FormData) => Promise<{ success: boolean; error?: string }> } };
     new Function("require", "module", "exports", "__finishTestDeps", (await bundled).outputFiles[0].text)(require, testModule, testModule.exports, {
         db, notifications, actor: { id: "tech", role: options.role ?? "TECHNICIAN" },
         uploadError: options.uploadError, uploadedImages: options.uploadedImages ?? [], deletedImages,
@@ -64,7 +82,7 @@ async function harness(options: { previousDiagnosis?: string; statusId?: number;
         if (partsRequired !== undefined) form.set("partsRequired", partsRequired);
         return testModule.exports.finishRepairAction(form);
     };
-    return { submit, notifications, observations, updates, writes, deletedImages, lockConditions };
+    return { submit, ...testModule.exports, notifications, observations, updates, writes, deletedImages, lockConditions };
 }
 
 test("finish rejects a forged technician role before changing the repair", async () => {
@@ -238,4 +256,34 @@ test("OK exige decisión, stock retenido o compra identificada según el origen"
     assert.ok((await local.submit("true", { moduleSource: "local" })).success);
     const external = await harness({ external: 1, description: "Módulo A05" });
     assert.ok((await external.submit("true", { moduleSource: "purchase" })).success);
+});
+
+test("permite probar un módulo sin SKU ni proveedor y conserva el control de compras", async () => {
+    const h = await harness();
+    assert.ok((await h.submit("true", { moduleSource: "test" })).success);
+    assert.match(h.observations[0].content, /módulo de prueba/i);
+    assert.equal((await h.submit("true", { moduleSource: "test", boughtModule: "true" })).success, false);
+    const bought = await harness({ external: 1, description: "Módulo G15" });
+    assert.equal((await bought.submit("true", { moduleSource: "test" })).success, false);
+});
+
+test("agregar un módulo de prueba se conserva al reabrir sin duplicar, gastar ni mover stock", async () => {
+    const h = await harness();
+    assert.equal((await h.getFinishRepairParts("repair")).trialModule, false);
+    assert.equal((await h.addPartToRepairAction("repair", "tech", [], [])).success, false);
+    assert.equal((await h.addPartToRepairAction("repair", "otro", [], [], true)).success, false);
+    for (let attempt = 0; attempt < 2; attempt++) {
+        assert.ok((await h.addPartToRepairAction("repair", "tech", [], [], true)).success);
+    }
+    assert.deepEqual(await h.getFinishRepairParts("repair"), { parts: [], externalPurchases: [], trialModule: true });
+    assert.equal(h.observations.length, 1);
+    assert.equal(h.observations[0].userId, "tech");
+    assert.match(h.observations[0].content, /módulo de prueba/i);
+});
+
+test("la prueba sirve para diagnóstico y no sustituye un módulo local instalado", async () => {
+    const h = await harness();
+    assert.ok((await h.submit("true", { statusId: "7", moduleSource: "test" })).success);
+    const local = await harness({ local: 1, localName: "Módulo G15" });
+    assert.equal((await local.submit("true", { moduleSource: "test" })).success, false);
 });

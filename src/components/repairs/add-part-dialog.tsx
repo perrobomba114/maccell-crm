@@ -1,5 +1,6 @@
 "use client";
 
+import { TrialModuleOption } from "./trial-module-option";
 import { useState } from "react";
 import { ExternalPurchaseEditor, hasPurchaseData, newPurchase, readPurchases } from "./external-purchase-editor";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -24,11 +25,12 @@ function PartsForm({ repair, currentUserId, onClose, onSaved, initialModule, isL
     const router = useRouter();
     const [purchases, setPurchases] = useState(() => [newPurchase(initialModule)]);
     const [moduleRequestId] = useState(initialModule ? purchases[0].requestId : undefined);
+    const [trialModule, setTrialModule] = useState(false);
     const [selectedParts, setSelectedParts] = useState<SparePartItem[]>([]);
     const [externalTab, setExternalTab] = useState(Boolean(initialModule));
     const [page, setPage] = useState(0);
     const externalCount = purchases.filter(hasPurchaseData).length;
-    const count = selectedParts.length + externalCount;
+    const count = selectedParts.length + externalCount + Number(trialModule);
 
     const handleConfirm = async () => {
         if (isLoading || !count) return;
@@ -39,7 +41,7 @@ function PartsForm({ repair, currentUserId, onClose, onSaved, initialModule, isL
         if (!external) return;
         setIsLoading(true);
         try {
-            const result = await addPartToRepairAction(repair.id, currentUserId, selectedParts, external);
+            const result = await addPartToRepairAction(repair.id, currentUserId, selectedParts, external, trialModule);
             if (result.success) {
                 toast.success("Repuestos agregados correctamente.");
                 onSaved?.(external.find(p => p.requestId === moduleRequestId)?.requestId);
@@ -56,6 +58,7 @@ function PartsForm({ repair, currentUserId, onClose, onSaved, initialModule, isL
     };
 
     return <div className="grid min-w-0 grid-cols-1 items-start gap-2 md:gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        {!initialModule && <TrialModuleOption checked={trialModule} disabled={isLoading} onChange={setTrialModule} />}
         <div className="grid grid-cols-2 gap-2 md:hidden">
             <button type="button" aria-pressed={!externalTab} onClick={() => setExternalTab(false)}
                 className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-slate-700 text-sm font-bold aria-pressed:border-emerald-400 aria-pressed:bg-emerald-400/15 aria-pressed:text-emerald-200">

@@ -35,6 +35,7 @@ import { FinishRepairIntakeCheck } from "./finish-repair-intake-check";
 import { FinishRepairEvidence } from "./finish-repair-evidence";
 import type { RepairAccessType } from "@/lib/repairs/intake";
 
+import { TrialModuleOption } from "./trial-module-option";
 import { AddPartDialog } from "./add-part-dialog";
 import { getFinishRepairParts } from "@/actions/repairs/finish-parts";
 
@@ -166,7 +167,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
             pendingPurchase.current = undefined;
             setModuleSource(previous => {
                 if (saved && isModulePurchase(saved.description, repair.deviceModel, repair.deviceBrand)) return saved.id;
-                return ["none", "customer", "local"].includes(previous) ||
+                return ["none", "customer", "local", "test"].includes(previous) ||
                     result.externalPurchases.some(p => p.id === previous && p.supplier.trim() &&
                         (isModulePurchase(p.description, repair.deviceModel, repair.deviceBrand) || canIdentifyModule(p.description))) ? previous : "";
             });
@@ -182,11 +183,11 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
 
     const usesLocalPart = Number(statusId) !== REPAIR_STATUS.NO_REPAIR && assignedParts.some(part => !partsToReturn.has(part.id));
     const completed = Number(statusId) === REPAIR_STATUS.OK;
-    const showSource = completed || boughtModule;
+    const showSource = completed || boughtModule || moduleSource === "test";
     const candidates = partsState?.externalPurchases.filter(part => part.supplier.trim() &&
         (isModulePurchase(part.description, repair.deviceModel, repair.deviceBrand) || canIdentifyModule(part.description))) ?? [];
     const missingSource = completed && !moduleSource;
-    const hasParts = (showSource && moduleSource === "customer") || usesLocalPart || (partsState?.externalPurchases.length ?? 0) > 0;
+    const hasParts = (showSource && (moduleSource === "customer" || moduleSource === "test")) || usesLocalPart || (partsState?.externalPurchases.length ?? 0) > 0;
 
     const { checkParts, partsRequired, missingParts } = finishPartsDecision(Number(statusId), hasParts, withoutParts);
 
@@ -602,7 +603,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
                                                     {[
                                                         ...(completed ? [
-                                                            ["none", "No lo reemplacé"], ["local", "Sí, del local"],
+                                                            ["none", "No lo reemplacé"], ["test", "Solo usé un módulo de prueba"], ["local", "Sí, del local"],
                                                             ["customer", "Lo trajo el cliente"], ["add-purchase", "Compra externa"],
                                                         ] : [["", "Verificar automáticamente"]]),
                                                         ...candidates.map(p => [p.id, p.description + " · " + p.supplier]),
@@ -627,8 +628,13 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                             </fieldset>
                                             {moduleSource === "none" && isScreenRepair(repair.problemDescription ?? "", diagnosis) &&
                                                 <p className="text-xs text-amber-300">El texto menciona un cambio. Si solo era una recomendación, podés continuar sin reemplazo.</p>}
+                                            {moduleSource === "test" && <p className="text-xs text-slate-300">Uso temporal sin SKU, proveedor ni descuento de stock.</p>}
                                             {moduleSource === "customer" && <p className="text-xs text-slate-400">Queda registrado sin compra ni consumo del local.</p>}
                                         </div>
+                                    )}
+                                    {partsState && statusId && checkParts && !completed && !boughtModule && (
+                                        <TrialModuleOption checked={moduleSource === "test"} disabled={isLoading || preparingImages}
+                                            onChange={checked => setModuleSource(checked ? "test" : "")} />
                                     )}
                                     {checkParts ? (
                                         <label className="flex items-center gap-2 text-sm font-bold text-slate-200">
@@ -650,13 +656,14 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                         <span>Compré un módulo aunque el equipo sigue fallando</span>
                                     </label>}
                                     {partsState ? <ul className="text-xs text-slate-300 space-y-1">
+                                        {partsState.trialModule && <li>Módulo de prueba registrado · Uso temporal</li>}
                                         {assignedParts.map(part => <li key={part.id}>Local: {part.sparePart?.name}</li>)}
                                         {partsState.externalPurchases.map(part => <li key={part.id}>Externo: {part.description} · {part.supplier}
                                             {part.supplier.trim() && isModulePurchase(part.description, repair.deviceModel, repair.deviceBrand) && (
                                                 <span className="ml-2 inline-flex items-center gap-1 text-emerald-300"><CheckCircle2 className="size-3" />Módulo registrado</span>
                                             )}
                                         </li>)}
-                                        {assignedParts.length + partsState.externalPurchases.length === 0 && <li>Sin repuestos asignados.</li>}
+                                        {assignedParts.length + partsState.externalPurchases.length === 0 && !partsState.trialModule && moduleSource !== "test" && <li>Sin repuestos asignados.</li>}
                                     </ul> : <p className="text-xs text-amber-300">{partsError ? "No se pudieron cargar los repuestos." : "Verificando repuestos…"}</p>}
                                     {partsError && <Button type="button" variant="outline" onClick={() => setPartsRevision(value => value + 1)}>Reintentar</Button>}
                                     <Button type="button" variant="outline" disabled={isLoading || isEnhancing || preparingImages} className="h-auto min-h-12 w-full whitespace-normal py-2 text-base" onClick={() => { setInitialModule(undefined); setShowAddPart(true); }}>Agregar repuestos</Button>

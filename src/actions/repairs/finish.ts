@@ -153,14 +153,18 @@ export async function finishRepairAction(formData: FormData) {
                 throw new FinishValidationError("Indicá si reemplazaste el módulo. Si no ves la opción, actualizá la pantalla.");
             }
             let moduleNote = "";
+            const trial = source === "test" && !boughtModule && statusId !== REPAIR_STATUS.PAUSED;
+            const trialNote = "Se usó un módulo de prueba temporalmente, sin compra ni consumo de stock por la prueba.";
             if (source) {
-                if (typeof source !== "string" || (!completed && !boughtModule)) {
+                if (typeof source !== "string" || (!completed && !boughtModule && !trial)) {
                     throw new FinishValidationError("Revisá el origen del módulo.");
                 }
-                if (source === "none" && completed) {
+                if (trial && !completed) {
+                    moduleNote = trialNote;
+                } else if (source === "none" && completed) {
                     moduleNote = "El técnico confirmó que no reemplazó el módulo. " +
                         (formData.get("partsRequired") === "false" ? "El trabajo no requiere repuestos." : "Repuestos asignados verificados.");
-                } else if (completed && (source === "local" || source === "customer")) {
+                } else if (completed && (source === "local" || source === "customer" || trial)) {
                     const localParts = await tx.repairPart.findMany({
                         where: { repairId, id: { notIn: [...excludedParts] } },
                         select: { sparePart: { select: { name: true, category: { select: { name: true } } } } },
@@ -170,14 +174,16 @@ export async function finishRepairAction(formData: FormData) {
                         if (!hasLocal) throw new PartsChangedError("Asigná el módulo del local y verificá que no esté marcado para devolución.");
                         moduleNote = "Se reemplazó el módulo con un repuesto del local.";
                     } else {
-                        if (hasLocal) throw new FinishValidationError("Hay un módulo del local asignado. Revisá si corresponde devolverlo antes de indicar que lo trajo el cliente.");
+                        if (hasLocal) throw new FinishValidationError("Hay un módulo del local asignado. Revisá si corresponde devolverlo antes de confirmar el origen.");
                         const purchases = await tx.repairExternalPurchase.findMany({
                             where: { repairId }, select: { description: true, supplier: true },
                         });
                         if (purchases.some(p => p.supplier.trim() && isModulePurchase(p.description, repair.deviceModel, repair.deviceBrand))) {
                             throw new PartsChangedError("Ya hay un módulo comprado. Revisá la lista actualizada.");
                         }
-                        moduleNote = "El cliente aportó el módulo. Sin compra ni consumo de stock por ese módulo.";
+                        moduleNote = trial
+                            ? trialNote
+                            : "El cliente aportó el módulo. Sin compra ni consumo de stock por ese módulo.";
                     }
                 } else {
                     const purchases = await tx.repairExternalPurchase.findMany({
@@ -196,7 +202,7 @@ export async function finishRepairAction(formData: FormData) {
                 tx.repairPart.count({ where: { repairId, id: { notIn: [...excludedParts] } } }),
                 tx.repairExternalPurchase.count({ where: { repairId } }),
             ]);
-            const partsError = validateFinishParts(statusId, formData.get("partsRequired"), (statusId === REPAIR_STATUS.NO_REPAIR ? 0 : localCount) + externalCount + Number(source === "customer"));
+            const partsError = validateFinishParts(statusId, formData.get("partsRequired"), (statusId === REPAIR_STATUS.NO_REPAIR ? 0 : localCount) + externalCount + Number(source === "customer" || trial));
             if (partsError) throw new PartsChangedError(partsError);
             if (statusId === REPAIR_STATUS.NO_REPAIR || excludedParts.size > 0) {
                 const returned = await tx.repairPart.findMany({
