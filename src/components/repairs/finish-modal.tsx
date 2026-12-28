@@ -28,7 +28,8 @@ import {
     User
 } from "lucide-react";
 import { toast } from "sonner";
-import { finishRepairAction } from "@/lib/actions/repairs";
+import { sendRepairFinish } from "@/lib/repairs/send-finish";
+import { useRouter } from "next/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { isValidImg, cn } from "@/lib/utils";
 import { FinishRepairIntakeCheck } from "./finish-repair-intake-check";
@@ -123,6 +124,8 @@ export function FinishRepairModal({ isOpen, ...props }: FinishRepairModalProps) 
 }
 
 function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairModalProps, "isOpen">) {
+    const router = useRouter();
+    const [progress, setProgress] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [isEnhancing, setIsEnhancing] = useState(false);
     const [enhanceError, setEnhanceError] = useState<string | null>(null);
@@ -198,20 +201,14 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
         if (!input.files || input.files.length === 0) return;
         const selected = Array.from(input.files);
         setPreparingImages(true);
-        const prepared = await materializeRepairImageFiles(selected, newImages.length);
+        const prepared = await materializeRepairImageFiles(selected, newImages.length, Infinity, Infinity);
         setPreparingImages(false);
         input.value = "";
         if (!prepared.ok) {
             toast.error(prepared.error);
             return;
         }
-        setNewImages(prev => {
-            if (prev.length + prepared.files.length > 3) {
-                toast.error("Máximo 3 imágenes.");
-                return prev;
-            }
-            return [...prev, ...prepared.files];
-        });
+        setNewImages(prev => [...prev, ...prepared.files]);
     };
 
     const togglePartReturn = (partId: string) => {
@@ -297,10 +294,11 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
             formData.append("returnPartIds", JSON.stringify(Array.from(partsToReturn)));
             newImages.forEach(f => formData.append("images", f));
 
-            const result = await finishRepairAction(formData);
+            const result = await sendRepairFinish(formData, setProgress);
             if (result.success) {
                 toast.success("Reparación finalizada con éxito.");
                 onClose();
+                router.refresh();
             } else {
                 toast.error(result.error);
                 if (result.refreshParts) {
@@ -314,7 +312,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
             }
         } catch (error) {
             console.error("Error submitting finish repair:", error);
-            toast.error("No se pudo enviar el cierre con las fotos. Verificá tu conexión o intentá con menos peso por foto.");
+            toast.error("Verificá el estado del ticket antes de reintentar.");
         } finally {
             setIsLoading(false);
         }
@@ -746,7 +744,7 @@ function FinishRepairForm({ repair, currentUserId, onClose }: Omit<FinishRepairM
                                 )}
                             >
                                 {isLoading ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    <span role="status">{progress}</span>
                                 ) : (
                                     <>
                                         <CheckCircle className="h-4 w-4" />

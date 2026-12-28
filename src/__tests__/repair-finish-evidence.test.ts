@@ -103,7 +103,7 @@ test("invalid evidence prevents finishing and DB failure cleans newly uploaded f
     }
 });
 
-test("cierra un trabajo de carga con dos fotos aunque el ingreso mencione pantalla dañada", async () => {
+test("cierra un trabajo de carga con cuatro fotos aunque el ingreso mencione pantalla dañada", async () => {
     const existing = "/api/uploads/repairs/images/ingreso.jpg";
     let savedImages: string[] = [];
     const finish = await loadFinishAction(run => run({
@@ -126,7 +126,7 @@ test("cierra un trabajo de carga con dos fotos aunque el ingreso mencione pantal
     form.set("diagnosis", "Se reparó la placa de carga");
     form.set("moduleSource", "none");
     form.set("partsRequired", "false");
-    for (const name of ["antes.heic", "despues.heic"]) {
+    for (const name of ["antes.heic", "despues.heic", "placa.heic", "test.heic"]) {
         form.append("images", new File([bytes], name, { type: "image/heic" }));
     }
     const previous = process.cwd();
@@ -135,7 +135,7 @@ test("cierra un trabajo de carga con dos fotos aunque el ingreso mencione pantal
         process.chdir(root);
         assert.equal((await finish(form)).success, true);
         assert.equal(savedImages[0], existing);
-        assert.equal(new Set(savedImages).size, 3);
+        assert.equal(new Set(savedImages).size, 5);
         for (const url of savedImages.slice(1)) {
             const jpg = await readFile(path.join(root, "upload/repairs/images", path.basename(url)));
             assert.equal(jpg.readUInt16BE(0), 0xffd8);

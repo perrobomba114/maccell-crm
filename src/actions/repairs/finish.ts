@@ -101,7 +101,7 @@ export async function finishRepairAction(formData: FormData) {
         }
 
         const currentImages = repair.deviceImages || [];
-        newImages = await saveRepairImages(formData, repair.ticketNumber, currentImages.length);
+        newImages = await saveRepairImages(formData, repair.ticketNumber, currentImages.length, "finish");
 
         const oldRepairStatusId = repair.statusId;
         const dataToUpdate: Prisma.RepairUpdateInput = {

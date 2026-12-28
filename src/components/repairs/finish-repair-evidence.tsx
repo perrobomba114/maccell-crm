@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Camera, X } from "lucide-react";
 
-import { getImgUrl, cn } from "@/lib/utils";
+import { getImgUrl } from "@/lib/utils";
 import { ImagePreviewModal } from "./image-preview-modal";
 import { SafeImageThumbnail } from "./safe-image-thumbnail";
 
@@ -55,7 +55,7 @@ export function FinishRepairEvidence({
 
     return (
         <>
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 overflow-x-auto custom-scrollbar">
+            <div className="flex min-w-0 flex-1 items-center justify-end-safe gap-1.5 overflow-x-auto custom-scrollbar">
                 {images.map((url, index) => (
                     <button
                         key={`old-${index}`}
@@ -94,10 +94,7 @@ export function FinishRepairEvidence({
                 ))}
 
                 <label
-                    className={cn(
-                        "group flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed border-slate-700 bg-slate-900 transition-all hover:border-cyan-600 hover:bg-slate-800",
-                        newImages.length >= 3 && "hidden",
-                    )}
+                    className="sticky right-0 group flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed border-slate-700 bg-slate-900 transition-all hover:border-cyan-600 hover:bg-slate-800"
                 >
                     <Camera size={13} className="text-slate-500 group-hover:text-cyan-400" />
                     <span className="sr-only">Agregar evidencia</span>
@@ -105,7 +102,7 @@ export function FinishRepairEvidence({
                         type="file"
                         accept="image/*"
                         multiple
-                        disabled={busy || newImages.length >= 3}
+                        disabled={busy}
                         className="hidden"
                         onChange={onImageChange}
                     />

@@ -68,11 +68,11 @@ function isSupportedImageInput(fileName: string, contentType: string, buffer: Bu
     );
 }
 
-export async function convertRepairImageForStorage(input: ConvertRepairImageInput): Promise<ConvertedRepairImage> {
+export async function convertRepairImageForStorage(input: ConvertRepairImageInput, context: "intake" | "finish" = "intake"): Promise<ConvertedRepairImage> {
     if (!isSupportedImageInput(input.fileName, input.contentType, input.buffer)) {
         throw new RepairImageValidationError("El archivo debe ser una imagen.");
     }
-    if (input.buffer.length > MAX_REPAIR_IMAGE_BYTES) {
+    if (context !== "finish" && input.buffer.length > MAX_REPAIR_IMAGE_BYTES) {
         throw new RepairImageValidationError("Cada foto puede pesar hasta 30 MB. Elegí una foto de menor tamaño.");
     }
 

@@ -15,6 +15,7 @@ export async function materializeRepairImageFiles(
     selectedFiles: Iterable<File>,
     existingCount: number = 0,
     maxTotal: number = MAX_CLIENT_REPAIR_IMAGES,
+    maxBytes: number = MAX_CLIENT_REPAIR_IMAGE_BYTES,
 ): Promise<MaterializeRepairImagesResult> {
     const incoming = Array.from(selectedFiles);
     if (incoming.length === 0) {
@@ -31,7 +32,7 @@ export async function materializeRepairImageFiles(
         if (!file || file.size <= 0) {
             return { ok: false, error: "Una de las fotos seleccionadas está vacía o no está disponible." };
         }
-        if (file.size > MAX_CLIENT_REPAIR_IMAGE_BYTES) {
+        if (file.size > maxBytes) {
             return { ok: false, error: "Cada foto puede pesar hasta 30 MB. Elegí una foto de menor tamaño." };
         }
         try {
