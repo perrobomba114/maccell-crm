@@ -5,19 +5,19 @@
   "resumen": [
     [
       "lenguaje",
-      "TypeScript 89% · Python 6% · JavaScript 1%"
+      "TypeScript 89% · Python 7% · JavaScript 1%"
     ],
     [
       "base",
-      "PostgreSQL (Prisma, 45 modelos) + base RAG (7 tablas)"
+      "PostgreSQL (Prisma, 46 modelos) + base RAG (7 tablas)"
     ],
     [
       "modulos",
-      "906"
+      "913"
     ],
     [
       "lineas",
-      "91.473"
+      "92.207"
     ],
     [
       "endpoints",
@@ -118,7 +118,7 @@
         "src/lib/afip-voucher-recovery.ts"
       ],
       "color": "rojo",
-      "lineas": 552,
+      "lineas": 553,
       "nArchivos": 5,
       "rutas": [
         "src/lib/afip.ts",
@@ -283,8 +283,8 @@
         "src/components/admin"
       ],
       "color": "azul",
-      "lineas": 19401,
-      "nArchivos": 159,
+      "lineas": 19446,
+      "nArchivos": 160,
       "rutas": [
         "src/app/admin/",
         "src/components/admin/"
@@ -310,7 +310,7 @@
         "src/components/vendor"
       ],
       "color": "azul",
-      "lineas": 5585,
+      "lineas": 5634,
       "nArchivos": 50,
       "rutas": [
         "src/app/vendor/",
@@ -755,8 +755,8 @@
         "src/actions/invoice-afip-control.ts"
       ],
       "color": "verde",
-      "lineas": 1172,
-      "nArchivos": 10,
+      "lineas": 1193,
+      "nArchivos": 11,
       "rutas": [
         "src/actions/pos/checkout-afip.ts",
         "src/actions/pos/afip-padron.ts",
@@ -787,7 +787,7 @@
         "src/actions/expenses-actions.ts"
       ],
       "color": "verde",
-      "lineas": 1067,
+      "lineas": 1070,
       "nArchivos": 10,
       "rutas": [
         "src/actions/cash-shift-actions.ts",
@@ -913,11 +913,11 @@
         "src/lib/actions/admin-invoice.ts",
         "src/lib/cerebro-schematics.ts",
         "src/lib/actions/notification-center-data.ts",
-        "src/lib/actions/admin-invoice-persistence.ts"
+        "src/lib/nave-payments.ts"
       ],
       "color": "gris",
-      "lineas": 3242,
-      "nArchivos": 40,
+      "lineas": 3352,
+      "nArchivos": 41,
       "rutas": [
         "src/lib/"
       ],
@@ -937,7 +937,7 @@
         "src/actions/pos/nave.ts"
       ],
       "color": "gris",
-      "lineas": 79,
+      "lineas": 89,
       "nArchivos": 1,
       "rutas": [
         "src/actions/pos/"
@@ -1024,7 +1024,7 @@
         "src/actions/printer.ts"
       ],
       "color": "gris",
-      "lineas": 1433,
+      "lineas": 1438,
       "nArchivos": 9,
       "rutas": [
         "src/lib/printing/",
@@ -1324,8 +1324,8 @@
         "docker-compose.yml"
       ],
       "color": "amarillo",
-      "lineas": 1616,
-      "nArchivos": 25,
+      "lineas": 1632,
+      "nArchivos": 26,
       "rutas": [
         "prisma/",
         "scripts/docker-init.sql",
@@ -1565,8 +1565,8 @@
         "scripts/production-baseline.ts"
       ],
       "color": "violeta",
-      "lineas": 3705,
-      "nArchivos": 33,
+      "lineas": 3843,
+      "nArchivos": 35,
       "rutas": [
         "scripts/",
         "src/scripts/"
@@ -1647,8 +1647,8 @@
         "services/cerebro-rag-worker/tests"
       ],
       "color": "gris",
-      "lineas": 12022,
-      "nArchivos": 201,
+      "lineas": 12352,
+      "nArchivos": 205,
       "rutas": [
         "src/__tests__/",
         "scripts/tests/",
@@ -1726,18 +1726,18 @@
       "desc": "Módulo detectado automáticamente; todavía no tiene descripción curada. Completala en arquitectura.overrides.json (sección \"ajustes\").",
       "detalle": [],
       "archivos": [
+        "infra/openbot-repairs/ofertas.py",
         "infra/openbot-repairs/seguimiento_pantallas.py",
         "infra/openbot-repairs/supervisar_avisos.py",
         "infra/openbot-repairs/listen.py",
         "infra/openbot-repairs/avisos.py",
         "infra/openbot-repairs/proveedor_faltante.py",
         "infra/openbot-repairs/incremental.py",
-        "infra/openbot-repairs/crm_read.py",
-        "infra/openbot-repairs/compose.yaml"
+        "infra/openbot-repairs/crm_read.py"
       ],
       "color": "gris",
-      "lineas": 700,
-      "nArchivos": 12,
+      "lineas": 1245,
+      "nArchivos": 14,
       "rutas": [
         "infra/openbot-repairs/"
       ],
@@ -2680,6 +2680,7 @@
       "DigitalScreenSync",
       "Expense",
       "FiscalEmissionAttempt",
+      "InvoiceControl",
       "NaveCheckout",
       "NaveNotificationReceipt",
       "NavePaymentLink",

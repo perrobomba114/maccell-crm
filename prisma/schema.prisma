@@ -892,3 +892,12 @@ model NaveCheckout {
   @@index([shiftId, createdAt])
   @@map("nave_checkouts")
 }
+
+model InvoiceControl {
+  id          Int      @id @default(1)
+  paused      Boolean  @default(false)
+  updatedById String?
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@map("invoice_control")
+}

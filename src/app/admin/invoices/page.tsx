@@ -12,7 +12,8 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { ReceiptText } from "lucide-react";
-import { CreateInvoiceModal } from "./create-invoice-modal";
+import { InvoiceControls } from "./invoice-controls";
+import { isInvoicingPaused } from "@/lib/invoice-control";
 import { InvoicePrintButton } from "./invoice-print-button";
 import { getInvoices } from "@/actions/invoice-actions";
 import { getStoredInvoiceAfipControl, type InvoiceAfipControlResult } from "@/actions/invoice-afip-control";
@@ -58,7 +59,8 @@ export default async function InvoicesPage({
         warnings: [],
         readAt: new Date().toISOString(),
     };
-    const [branches, invoiceData, initialAfipControl] = await Promise.all([
+    const [paused, branches, invoiceData, initialAfipControl] = await Promise.all([
+        isInvoicingPaused(),
         db.branch.findMany({ select: { id: true, name: true, code: true } }),
         getInvoices({ page, limit: 25, date }),
         date ? getStoredInvoiceAfipControl(date) : Promise.resolve(emptyAfipControl),
@@ -106,7 +108,7 @@ export default async function InvoicesPage({
                 <div className="flex flex-wrap items-center gap-3 border-t bg-gradient-to-r from-emerald-500/5 via-blue-500/5 to-purple-500/5 p-4 sm:p-5">
                     <InvoiceDateFilter />
                     <div className="ml-auto">
-                        <CreateInvoiceModal branches={branches} />
+                        <InvoiceControls initialPaused={paused} branches={branches} />
                     </div>
                 </div>
 

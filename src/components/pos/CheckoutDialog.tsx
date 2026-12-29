@@ -4,7 +4,8 @@ import { CheckCircle2, X, Banknote, CreditCard, Smartphone, ArrowRight, FileText
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { SVGProps } from "react";
+import { readInvoicePause } from "@/actions/invoice-control";
+import { useEffect, useState, type SVGProps } from "react";
 import {
     Dialog,
     DialogContent,
@@ -57,6 +58,29 @@ export function CheckoutDialog({
     setIsInvoiceModalOpen,
     onInvoiceConfirm,
 }: CheckoutDialogProps) {
+    const [pause, setPause] = useState<boolean | null | "error">(null);
+    useEffect(() => {
+        if (!isOpen) {
+            setPause(null);
+            return;
+        }
+        let active = true;
+        async function refresh() {
+            try {
+                const paused = await readInvoicePause();
+                if (active) setPause(paused);
+            } catch {
+                if (active) setPause("error");
+            }
+        }
+        void refresh();
+        const timer = setInterval(refresh, 15000);
+        return () => {
+            active = false;
+            clearInterval(timer);
+        };
+    }, [isOpen]);
+    const blocked = Boolean(invoiceData) && pause !== false;
     const paidAmount = partialPayments.reduce((acc, curr) => acc + curr.amount, 0);
     const targetTotal = parseFloat(editableTotal) || total;
     const remaining = Math.max(0, targetTotal - paidAmount);
@@ -75,6 +99,12 @@ export function CheckoutDialog({
                     <DialogDescription className="text-zinc-400 font-medium">
                         Revise el total y seleccione los métodos de pago.
                     </DialogDescription>
+                    {pause && (
+                        <p role="status" className="text-sm text-amber-300">
+                            {pause === true ? "Facturación pausada por Administración." : "No se pudo verificar la facturación."}
+                            {invoiceData && " La factura seleccionada impide confirmar el cobro."}
+                        </p>
+                    )}
                 </DialogHeader>
 
                 <div className="min-h-0 overflow-y-auto p-3 space-y-2">
@@ -164,7 +194,7 @@ export function CheckoutDialog({
                     )}
 
                     {collectWithNave && remaining > 0 && !partialPayments.some(p => p.method === "MERCADOPAGO") &&
-                        <Button className="w-full" disabled={isProcessingSale} onClick={collectWithNave}>
+                        <Button className="w-full" disabled={isProcessingSale || blocked} onClick={collectWithNave}>
                             <Smartphone /> Cobrar con QR Nave · ${remaining.toLocaleString("es-AR")}
                         </Button>}
 
@@ -220,6 +250,7 @@ export function CheckoutDialog({
                                         ? "bg-blue-600 hover:bg-blue-500 ring-4 ring-blue-500/20"
                                         : "bg-blue-700/50 hover:bg-blue-700 text-blue-100"
                                 )}
+                                disabled={pause !== false}
                                 onClick={() => setIsInvoiceModalOpen(true)}
                             >
                                 <FileText className="w-5 h-5" />
@@ -247,7 +278,7 @@ export function CheckoutDialog({
                                     ? "bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500"
                                     : "bg-emerald-600 hover:bg-emerald-500"
                             )}
-                            disabled={isProcessingSale || remaining > 1}
+                            disabled={isProcessingSale || blocked || remaining > 1}
                             onClick={onConfirm}
                         >
                             {isProcessingSale ? (

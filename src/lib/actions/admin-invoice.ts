@@ -2,6 +2,7 @@
 
 import { getCurrentUser } from "@/actions/auth-actions";
 import { db } from "@/lib/db";
+import { isInvoicingPaused, PAUSE_MESSAGE } from "@/lib/invoice-control";
 import { createAfipInvoice, getAfipClient, getTaxpayerDetails } from "@/lib/afip";
 import { ACTIVE_ISSUER, getIvaConditionId } from "@/lib/afip-utils";
 import { recoverAuthorizedVoucher } from "@/lib/afip-voucher-recovery";
@@ -46,6 +47,7 @@ export async function generateAdminInvoice(input: AdminInvoiceInput) {
         return { success: false, error: "No autorizado." };
     }
 
+    if (await isInvoicingPaused()) return { success: false, error: PAUSE_MESSAGE };
     const validation = validateAndCalculateAdminInvoice(input);
     if (!validation.success) return validation;
 

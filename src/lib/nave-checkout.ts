@@ -6,6 +6,7 @@ import { isPosDeliveryBlockedStatus } from "./repairs/status";
 import { validatePosAmounts } from "./pos-payment-validation";
 import { naveConfig, naveEnvironmentConfig, naveRequest, NaveAuthError, NaveError, readApprovedPayment } from "./nave-payments";
 import { writeSale } from "@/actions/pos/checkout-db";
+import { isInvoicingPaused, PAUSE_MESSAGE } from "@/lib/invoice-control";
 import { generateAfipInvoiceForSale } from "@/actions/pos/checkout-afip";
 import { sendPostSaleNotifications } from "@/actions/pos/checkout-notifications";
 import type { Cashier } from "./nave-cash";
@@ -47,6 +48,7 @@ export async function startNaveCheckout(user: Cashier, id: string, input: NaveCa
         if (existing.status === "FAILED" || existing.status === "EXPIRED") throw new NaveError("La intención anterior terminó sin pago.");
         return id;
     }
+    if (cart.invoiceData && await isInvoicingPaused()) throw new NaveError(PAUSE_MESSAGE);
     const active = await db.naveCheckout.findUnique({ where: { activeSlot: config.environment + "/" + config.posId } });
     if (active) {
         await refreshNaveCheckout(active, request);

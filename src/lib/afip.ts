@@ -1,3 +1,4 @@
+import { assertInvoicingEnabled } from "@/lib/invoice-control";
 import { Arca } from '@arcasdk/core';
 import { constants } from 'crypto';
 import { ACTIVE_ISSUER } from "@/lib/afip-utils";
@@ -93,8 +94,6 @@ export async function createAfipInvoice(data: {
         if (data.salesPoint !== ACTIVE_ISSUER.salesPoint || data.billingEntity !== ACTIVE_ISSUER.billingEntity) {
             throw new Error("Emisor o punto de venta no habilitado.");
         }
-        const arca = await getAfipClient();
-
         // Construct payload for createNextVoucher (INextVoucher)
         const date = formatArgentinaDate(new Date(), "yyyyMMdd");
 
@@ -191,6 +190,8 @@ export async function createAfipInvoice(data: {
                 Errors?: { Err?: AfipErrItem[] } | AfipErrItem[];
             };
         };
+        await assertInvoicingEnabled();
+        const arca = await getAfipClient();
         // SDK input type es INextVoucher; usamos cast porque el payload se construye dinámicamente.
         const res = await arca.electronicBillingService.createNextVoucher(payload as unknown as Parameters<typeof arca.electronicBillingService.createNextVoucher>[0]) as unknown as AfipVoucherResponse;
 
